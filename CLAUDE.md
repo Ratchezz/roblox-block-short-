@@ -50,26 +50,43 @@ output is newer than their inputs. Exit code 3 = waiting for a human, 1 = error.
 gradients (false, fast, for testing). Blender is found via `BLENDER_PATH` in `.env`, else
 `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
 
-- `blender/build_host.py` builds `blender/host.blend` (git-ignored) entirely by script: the host
-  (colors from `host` in `channel.json`), a rigid toy rig with the 16 actions named in
-  `scene_kit.json`, the 4 sets and the 4 vertical cameras. `s03_visuals` rebuilds it by itself when
-  `build_host.py`, `rig_util.py`, `channel.json` or `scene_kit.json` is newer than the .blend.
-  Manual build: `blender -b --factory-startup --python-exit-code 1 -P blender/build_host.py`.
-- `blender/render_scenes.py -- <clip> [--draft] [--scenes 1,2] [--stills]` renders one Blender
-  process per clip into `bg/frames_XX/`; `s03_visuals` encodes each to `bg/scene_XX.mp4` (x264
-  crf 18) and deletes the PNGs. `--stills` writes one `bg/still_XX.png` per scene: use it to check
-  framing before a long render.
+- Host: `render.host` = `"r15"` (default) or `"procedural"`.
+  - `r15`: the 15 body meshes of MrXen0's "Roblox Blocky R15 RIG" v1.2 (`render.r15_rig`, default
+    `assets/rig/MrXen0_R15RIG_v1.2.blend`, local only, see `assets/rig/README.md`). `build_host.py`
+    appends only those meshes, bakes their rest pose turned to face -Y and scaled 1.76/4.5 (head
+    centre at 1.76 m), recolors them with `host` colors from `channel.json` (shirt sleeves, skin
+    forearms/hands/head, pants, cap-colored shoes) and puts them on our own FK skeleton. Our face
+    (eyes, brows, lip-sync mouth) hugs the head cylinder; the "?" cap is a dome + brim. The rig's
+    controls, drivers, widgets, texture (it paints a Roblox face) and its UI script are purged and
+    asserted absent. The inner parts at elbow/knee/hip are inset a few mm to stop z-fighting.
+  - `procedural`: our original box-built host. Used automatically, with a warning, when the rig
+    file is missing, so a fresh clone still renders.
+  - Both share bone names (`hips chest head upper_arm/forearm/hand thigh/shin/foot .L/.R`, eyes,
+    brows, `mouth_ctrl`), so the 16 actions, NLA layering and root motion are the same code.
+    Body-specific numbers (joint heights, chin/face targets, how far `point_at_camera` crosses)
+    live in the profile `P` at the top of the character section of `build_host.py`.
+- `blender/build_host.py` builds `blender/host_<kind>.blend` (git-ignored) with the host, the 16
+  actions named in `scene_kit.json`, the 4 sets and the 4 vertical cameras. `s03_visuals` picks the
+  kind and rebuilds it when `build_host.py`, `rig_util.py`, `channel.json`, `scene_kit.json` or the
+  rig file is newer. Manual build:
+  `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P blender/build_host.py -- --host r15`.
+- `blender -b --disable-autoexec blender/host_r15.blend -P blender/render_scenes.py -- <clip> [--draft] [--scenes 1,2] [--stills]`
+  renders one Blender process per clip into `bg/frames_XX/`; `s03_visuals` encodes each to
+  `bg/scene_XX.mp4` (x264 crf 18) and deletes the PNGs. `--stills` writes one `bg/still_XX.png` per
+  scene: use it to check framing before a long render.
 - Speed (EEVEE, T1000): ~0.8 s/frame at 1080×1920 (≈ 20 min for a 50 s clip), ~0.22 s/frame with
   `--draft`. Run full renders in the background.
 - Layout contract with the captions: every camera frames the face inside 0.28–0.58 of the frame
   height. The big number sits at `big_number_y_with_host` (0.17), captions at `captions.y` (0.64).
-  If you touch `CAMS` in `build_host.py`, re-check with `--stills`.
+  The R15 head is smaller than the procedural one, so `CAM_DIST_SCALE` pulls close_up/medium in.
+  If you touch `CAMS` or the profile in `build_host.py`, re-check with `--stills`.
 - New action: add it to `scene_kit.json` and to `actions_spec()` in `build_host.py` with the same
-  name. Loops must end on their first pose; poses hold, motions play once.
-- The current host is our own procedural design. The user has decided to move to a real R15 model:
-  MrXen0's "Roblox Blocky R15 RIG" v1.2 in `assets/rig/` (local only, see its README for the
-  license). Open it with `--disable-autoexec`. Never commit it or any .blend built from it (the
-  repo is public), and never use someone else's avatar, Toolbox models or Mixamo assets.
+  name. Loops must end on their first pose; poses hold, motions play once. Check it on both hosts:
+  the R15 hands are big slabs and easily cover the face.
+- R15 rig rules: always open it with `--disable-autoexec`; never run, copy or save its text block
+  `MrXen0_R15RIGUI_v1.0.py`; don't install the Wiggle add-on it mentions. Never commit the rig or any
+  .blend built from it (the repo is public; `assets/rig/*.blend` and `blender/*.blend` are ignored).
+  Never use someone else's avatar, Toolbox models or Mixamo assets.
 
 ## Gotchas (already fixed, don't reintroduce)
 

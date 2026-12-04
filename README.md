@@ -66,7 +66,7 @@ python run.py --clip output/2026-12-03_fart-replace-air
 ```
 run.py                  สั่งงานทั้งสาย
 pipeline/               แต่ละขั้น (s01_script … s05_assemble), align.py = จับเวลาคำ, lint.py = ตรวจบท
-blender/                สร้างพิธีกร/ฉาก (build_host.py → host.blend) และเรนเดอร์ (render_scenes.py)
+blender/                สร้างพิธีกร/ฉาก (build_host.py → host_r15.blend หรือ host_procedural.blend) และเรนเดอร์ (render_scenes.py)
 config/                 ค่าช่อง, ชุดท่า/ฉาก/กล้อง, สูตรชื่อคลิป
 assets/                 เพลง (music/), เสียงเอฟเฟกต์ (sfx/pop.mp3), เสียงปิดท้าย (voice/outro.mp3),
                         ริก R15 (rig/ — วางไฟล์เอง ไม่ขึ้น git)

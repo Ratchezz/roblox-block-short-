@@ -1,6 +1,7 @@
 """Render every scene of a clip with the host (one Blender process for the whole clip).
 
-    blender -b blender/host.blend -P blender/render_scenes.py -- <clip_dir> [--draft] [--scenes 1,2] [--stills]
+    blender -b --disable-autoexec blender/host_r15.blend -P blender/render_scenes.py -- <clip_dir> [--draft] [--scenes 1,2] [--stills]
+    (or host_procedural.blend; pipeline/s03_visuals.py picks and builds the right one)
 
 Reads <clip>/script.json + <clip>/timings.json and writes <clip>/bg/frames_XX/f_0001.png ...
 with exactly round(end*fps) - round(start*fps) frames per scene (same rule as

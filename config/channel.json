@@ -44,6 +44,8 @@
 
   "render": {
     "use_3d": true,
+    "host": "r15",
+    "r15_rig": "assets/rig/MrXen0_R15RIG_v1.2.blend",
     "palette": [
       ["#1FB5A8", "#2D3047"],
       ["#E94F37", "#3F1D38"],

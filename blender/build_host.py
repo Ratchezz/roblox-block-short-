@@ -1,11 +1,16 @@
-"""Build blender/host.blend — the channel host, its rig + actions, 4 sets, 4 cameras.
+"""Build blender/host_<kind>.blend — the channel host, its rig + actions, 4 sets, 4 cameras.
 
-    blender -b --factory-startup -P blender/build_host.py
+    blender -b --factory-startup --disable-autoexec -P blender/build_host.py [-- --host r15|procedural]
 
-Everything is procedural (no downloads): an original blocky toy-style host whose colors
-come from config/channel.json, 16 actions named like config/scene_kit.json, sets named
-like the kit's sets, and 9:16 cameras framed so the face sits between the top overlays
-(hook / big number) and the caption band (see pipeline/s04_captions.py).
+Host (render.host in config/channel.json, default "r15"):
+  r15        the 15 body meshes of the local R15 rig (render.r15_rig, never committed), turned to face
+             the cameras, scaled so the head centre sits at 1.76 m, recolored with the channel colors
+             and put on our own FK skeleton with our face, cap and lip-sync mouth. Nothing else from
+             the rig file is kept (no controls, drivers, texture or its UI script).
+  procedural an original blocky toy host built from boxes (the fallback when the rig file is missing).
+Both share the same bone names, 16 actions (named like config/scene_kit.json), sets and 9:16
+cameras framed so the face sits between the top overlays (hook / big number) and the caption
+band (see pipeline/s04_captions.py).
 """
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Euler, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -27,9 +32,29 @@ import rig_util as ru  # noqa: E402
 
 CFG = json.loads((ROOT / "config" / "channel.json").read_text(encoding="utf-8"))
 KIT = json.loads((ROOT / "config" / "scene_kit.json").read_text(encoding="utf-8"))
-OUT = HERE / "host.blend"
 FPS = CFG["video"]["fps"]
 RNG = random.Random(7)
+DEFAULT_R15_RIG = "assets/rig/MrXen0_R15RIG_v1.2.blend"
+
+
+def _cli(name: str):
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
+
+
+def choose_host() -> tuple[str, Path | None]:
+    """render.host = "r15" (default) uses the local R15 rig's meshes; falls back to the procedural host."""
+    want = _cli("--host") or CFG["render"].get("host", "r15")
+    if want == "r15":
+        rig = ROOT / CFG["render"].get("r15_rig", DEFAULT_R15_RIG)
+        if rig.is_file():
+            return "r15", rig
+        print(f"[build] WARNING: R15 rig not found at {rig} - building the procedural host instead", flush=True)
+    return "procedural", None
+
+
+HOST_KIND, R15_RIG = choose_host()
+OUT = HERE / f"host_{HOST_KIND}.blend"
 
 
 # ------------------------------------------------------------------ basics
@@ -252,21 +277,62 @@ def safe_set(obj, attr, value):
 HC = CFG["host"]
 SKIN, SHIRT, PANTS, CAP = HC["skin"], HC["shirt"], HC["pants"], HC.get("hair_color", "#E94F37")
 
+# Body profile: joint heights and face landmarks (metres, character faces -Y, its left = +X).
+# Both hosts put the head centre at z 1.76, so the cameras and the caption layout fit either.
+if HOST_KIND == "r15":
+    S15 = 1.76 / 4.5  # R15 studs -> metres: the head centre (4.5 studs up) lands on the camera target
+
+    def _s(v: float) -> float:
+        return round(v * S15, 4)
+
+    HEAD_R = _s(0.6)  # the classic R15 head is a cylinder, radius 0.6 studs
+
+    def head_surface_y(x: float) -> float:
+        return -math.sqrt(max(HEAD_R ** 2 - x * x, 0.0))
+
+    P = dict(
+        hips=(_s(2.0), _s(2.4)), chest_top=_s(4.0), neck=_s(4.0), head_tail=_s(5.0),
+        shoulder=(_s(1.4995), _s(3.763)), elbow=_s(3.0347), wrist=_s(2.2751), hand_tip=_s(2.0251), hand_c=_s(2.15),
+        hip=(_s(0.5), _s(2.0)), knee=_s(1.1782), ankle=_s(0.2521),
+        head_c=1.76, head_top=_s(5.101), head_bottom=_s(3.899), face_y=-HEAD_R,
+        eye=(0.085, head_surface_y(0.085), 1.785), brow=(0.085, head_surface_y(0.085), 1.866),
+        mouth_z=1.68, mouth_hw=0.075, cap_base=1.93,
+        chin=(-0.04, -HEAD_R, _s(3.899) + 0.01), face_pt=(-0.04, -HEAD_R, 1.79),
+        # the R15 hand is a big slab: point less across the face, prop the chin from below
+        point_cross=0.5, chin_hand=(0, -0.07, -0.15),
+    )
+else:
+    P = dict(
+        hips=(0.88, 1.0), chest_top=1.42, neck=1.50, head_tail=1.95,
+        shoulder=(0.60, 1.38), elbow=1.12, wrist=0.84, hand_tip=0.70, hand_c=0.77,
+        hip=(0.20, 0.84), knee=0.46, ankle=0.11,
+        head_c=1.76, head_top=2.04, head_bottom=1.48, face_y=-0.29,
+        eye=(0.13, -0.282, 1.79), brow=(0.13, -0.298, 1.915),
+        mouth_z=1.66, mouth_hw=0.10, cap_base=1.955,
+        chin=(-0.05, -0.30, 1.47), face_pt=(-0.04, -0.29, 1.80),
+        point_cross=1.0, chin_hand=(0, -0.10, -0.09),
+    )
+P["cap_top"] = P["head_top"] + (0.08 if HOST_KIND == "r15" else 0.09)
+
+_sx, _sz = P["shoulder"]
+_hx, _hz = P["hip"]
+_ex, _ey, _ez = P["eye"]
+_bx, _by, _bz = P["brow"]
 BONES = [
     # name, head, tail, parent, connect, deform
     ("root", (0, 0, 0), (0, 0, 0.25), None, False, False),
-    ("hips", (0, 0, 0.88), (0, 0, 1.0), "root", False, True),
-    ("chest", (0, 0, 1.0), (0, 0, 1.42), "hips", True, True),
-    ("head", (0, 0, 1.50), (0, 0, 1.95), "chest", False, True),
-    ("upper_arm.L", (0.60, 0, 1.38), (0.60, 0, 1.12), "chest", False, True),
-    ("forearm.L", (0.60, 0, 1.12), (0.60, 0, 0.84), "upper_arm.L", True, True),
-    ("hand.L", (0.60, 0, 0.84), (0.60, 0, 0.70), "forearm.L", True, True),
-    ("thigh.L", (0.20, 0, 0.84), (0.20, 0, 0.46), "hips", False, True),
-    ("shin.L", (0.20, 0, 0.46), (0.20, 0, 0.11), "thigh.L", True, True),
-    ("foot.L", (0.20, 0, 0.11), (0.20, -0.18, 0.11), "shin.L", True, True),
-    ("eye.L", (0.13, -0.282, 1.79), (0.13, -0.282, 1.87), "head", False, True),
-    ("brow.L", (0.13, -0.298, 1.915), (0.13, -0.298, 1.99), "head", False, True),
-    ("mouth_ctrl", (0, -0.45, 1.66), (0, -0.45, 1.72), "head", False, False),
+    ("hips", (0, 0, P["hips"][0]), (0, 0, P["hips"][1]), "root", False, True),
+    ("chest", (0, 0, P["hips"][1]), (0, 0, P["chest_top"]), "hips", True, True),
+    ("head", (0, 0, P["neck"]), (0, 0, P["head_tail"]), "chest", False, True),
+    ("upper_arm.L", (_sx, 0, _sz), (_sx, 0, P["elbow"]), "chest", False, True),
+    ("forearm.L", (_sx, 0, P["elbow"]), (_sx, 0, P["wrist"]), "upper_arm.L", True, True),
+    ("hand.L", (_sx, 0, P["wrist"]), (_sx, 0, P["hand_tip"]), "forearm.L", True, True),
+    ("thigh.L", (_hx, 0, _hz), (_hx, 0, P["knee"]), "hips", False, True),
+    ("shin.L", (_hx, 0, P["knee"]), (_hx, 0, P["ankle"]), "thigh.L", True, True),
+    ("foot.L", (_hx, 0, P["ankle"]), (_hx, -0.18, P["ankle"]), "shin.L", True, True),
+    ("eye.L", (_ex, _ey, _ez), (_ex, _ey, _ez + 0.08), "head", False, True),
+    ("brow.L", (_bx, _by, _bz), (_bx, _by, _bz + 0.075), "head", False, True),
+    ("mouth_ctrl", (0, -0.45, P["mouth_z"]), (0, -0.45, P["mouth_z"] + 0.06), "head", False, False),
 ]
 for _n, _h, _t, _p, _c, _d in list(BONES):
     if _n.endswith(".L"):
@@ -295,21 +361,186 @@ def build_rig(collection):
     return rig
 
 
-def part(name, bm, bone, material, rig, collection, smooth=True):
-    ob = mesh_obj(name, bm, collection, material, smooth)
+def attach(ob, bone, rig):
+    """Rigid skinning: every vertex follows one bone."""
     vg = ob.vertex_groups.new(name=bone)
     vg.add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
-    mod = ob.modifiers.new("Armature", "ARMATURE")
-    mod.object = rig
-    if smooth:
-        wn = ob.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
-        wn.keep_sharp = True
-        wn.weight = 100
+    ob.modifiers.new("Armature", "ARMATURE").object = rig
     ob.parent = rig
     return ob
 
 
+def part(name, bm, bone, material, rig, collection, smooth=True):
+    ob = mesh_obj(name, bm, collection, material, smooth)
+    attach(ob, bone, rig)
+    if smooth:
+        wn = ob.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+        wn.keep_sharp = True
+        wn.weight = 100
+    return ob
+
+
+def logo_mesh(rig, collection, material, size, loc, tilt_deg=0.0, extrude=0.006):
+    """The channel's "?" as a baked mesh following the head bone."""
+    t = text("Logo_tmp", "?", size, loc, SKIN, collection, extrude=extrude, rot=(90 - tilt_deg, 0, 0), rough=0.35)
+    t.data.materials.clear()
+    t.data.materials.append(material)
+    logo = text_to_mesh(t)
+    logo.name = "Host_Logo"
+    return attach(logo, "head", rig)
+
+
 def build_character(collection):
+    if HOST_KIND == "r15":
+        return build_character_r15(collection)
+    return build_character_procedural(collection)
+
+
+# ---- R15: the 15 body meshes of the local rig on our own FK skeleton (none of its controls,
+#      drivers, widgets, texture or UI script are kept; the rig file is never committed)
+R15_PARTS = {"Head": "head", "UpperTorso": "chest", "LowerTorso": "hips"}
+for _side, _s1 in (("Left", "L"), ("Right", "R")):  # R15 "Left" = character's left = our +X after the turn
+    for _src, _dst in (("UpperArm", "upper_arm"), ("LowerArm", "forearm"), ("Hand", "hand"),
+                       ("UpperLeg", "thigh"), ("LowerLeg", "shin"), ("Foot", "foot")):
+        R15_PARTS[_side + _src] = f"{_dst}.{_s1}"
+R15_JOINTS = {  # rest heads (studs) our profile assumes; checked against the rig on load
+    "LowerTorso": (0, 0, 2.0), "UpperTorso": (0, 0, 2.4), "Head": (0, 0, 4.0),
+    "LeftLowerArm": (-1.4995, -0.0094, 3.0347), "LeftHand": (-1.4995, -0.0029, 2.2751),
+    "LeftUpperLeg": (-0.5, 0, 2.0), "LeftLowerLeg": (-0.5, 0.0097, 1.1782), "LeftFoot": (-0.5, -0.0045, 0.2521),
+}
+
+
+# inner parts shrink a few mm around their own axis so overlapping sides never share a plane
+R15_INSET = {"LowerArm": 0.985, "UpperLeg": 0.985, "LowerLeg": 0.955}  # the thigh rim tapers in
+
+
+def load_r15_meshes(path: Path) -> dict:
+    """Append the R15 part meshes, bake their rest pose + our turn/scale into the vertices."""
+    names = list(R15_PARTS)
+    with bpy.data.libraries.load(str(path), link=False) as (src, dst):
+        missing = [n for n in names if n not in src.objects]
+        if missing:
+            raise RuntimeError(f"R15 rig {path.name} has no objects {missing}")
+        dst.objects = list(names)  # the loader swaps the names for the appended objects in place
+    xf = Matrix.Scale(S15, 4) @ Matrix.Rotation(math.pi, 4, "Z")  # face -Y like the cameras expect
+    meshes, arm = {}, None
+    for name, ob in zip(names, dst.objects):
+        if ob.parent is not None and ob.parent_type == "BONE":
+            arm = ob.parent
+            b = arm.data.bones[ob.parent_bone]
+            world = (arm.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))
+                     @ ob.matrix_parent_inverse @ ob.matrix_basis)
+        else:
+            world = ob.matrix_world.copy()
+        me = ob.data.copy()
+        me.name = "R15_" + name
+        me.transform(xf @ world)
+        me.materials.clear()
+        meshes[name] = me
+    if arm is not None:
+        for bone, head in R15_JOINTS.items():
+            if bone in arm.data.bones and (arm.data.bones[bone].head_local - Vector(head)).length > 0.01:
+                print(f"[build] WARNING: R15 joint {bone} differs from the profile; poses may look off", flush=True)
+    return meshes
+
+
+def purge_foreign():
+    """Drop everything the append dragged in besides the meshes we copied (rig, widgets, action,
+    material, texture, and above all the rig's UI text block, which may not be redistributed)."""
+    for ob in list(bpy.data.objects):
+        if not ob.users_collection:
+            bpy.data.objects.remove(ob)
+    for t in list(bpy.data.texts):
+        bpy.data.texts.remove(t)
+    for a in list(bpy.data.actions):
+        bpy.data.actions.remove(a)
+    bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+    left = [i.name for i in bpy.data.images] + [t.name for t in bpy.data.texts] + \
+        [a.name for a in bpy.data.armatures if a.name != "HostRig"]
+    assert not left, f"foreign data left in {OUT.name}: {left}"
+
+
+def bm_on_head(bm, x, z, inset):
+    """Turn a face part built around the origin (facing -Y) to the head cylinder's normal at (x, z)."""
+    th = math.asin(max(-1.0, min(1.0, x / HEAD_R)))
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(th, 3, "Z"))
+    n = Vector((math.sin(th), -math.cos(th), 0))
+    c = Vector((x, head_surface_y(x), z)) - n * inset
+    bmesh.ops.translate(bm, verts=bm.verts, vec=c)
+    return bm, n
+
+
+def build_character_r15(collection):
+    meshes = load_r15_meshes(R15_RIG)
+    rig = build_rig(collection)
+    m_skin = mat("Skin", SKIN, 0.38, 0.25)
+    m_shirt = mat("Shirt", SHIRT, 0.45, 0.15)
+    m_pants = mat("Pants", PANTS, 0.5, 0.1)
+    m_cap = mat("Cap", CAP, 0.35, 0.3)
+    m_eye = mat("Eye", "#14141E", 0.12, 0.6)
+    m_hi = mat("EyeHi", "#FFFFFF", 0.3, 0.0, 1.5)
+    m_brow = mat("Brow", "#3A2A22", 0.6)
+    m_mouth = mat("Mouth", "#4A1426", 0.6)
+    m_logo = mat("Logo", SKIN, 0.35, 0.3)
+    kind_mat = {"Head": m_skin, "UpperTorso": m_shirt, "LowerTorso": m_pants, "UpperArm": m_shirt,
+                "LowerArm": m_skin, "Hand": m_skin, "UpperLeg": m_pants, "LowerLeg": m_pants, "Foot": m_cap}
+    for src, bone in R15_PARTS.items():
+        me = meshes[src]
+        kind = src.replace("Left", "").replace("Right", "")
+        if kind in R15_INSET:  # R15 parts overlap with coplanar sides (elbow, knee, hip): z-fighting
+            vs = [v.co for v in me.vertices]
+            cx = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+            cy = (min(v.y for v in vs) + max(v.y for v in vs)) / 2
+            f = R15_INSET[kind]
+            for v in me.vertices:
+                v.co.x = cx + (v.co.x - cx) * f
+                v.co.y = cy + (v.co.y - cy) * f
+        me.materials.append(kind_mat[kind])
+        ob = bpy.data.objects.new("Host_" + src, me)
+        collection.objects.link(ob)
+        attach(ob, bone, rig)
+    p = lambda *a, **k: part(*a, rig=rig, collection=collection, **k)  # noqa: E731
+
+    # face: flat glossy decals hugging the head cylinder
+    ex, _, ez = P["eye"]
+    for s, side in ((1, "L"), (-1, "R")):
+        x = ex * s
+        bm, n = bm_on_head(bm_sphere((0.036, 0.012, 0.055), (0, 0, 0), 16, 10), x, ez, 0.004)
+        p(f"Host_Eye.{side}", bm, f"eye.{side}", m_eye)
+        hx = x - 0.011
+        bm, _ = bm_on_head(bm_sphere((0.0115, 0.006, 0.0115), (0, 0, 0), 8, 6), hx, ez + 0.022, -0.006)
+        p(f"Host_EyeHi.{side}", bm, f"eye.{side}", m_hi)
+        bm, _ = bm_on_head(bm_box((0.088, 0.016, 0.023), (0, 0, 0), 0.007, 1), P["brow"][0] * s, P["brow"][2], 0.002)
+        p(f"Host_Brow.{side}", bm, f"brow.{side}", m_brow)
+
+    # cap: dome + band + brim + button + "?"
+    a, c, z0 = HEAD_R + 0.014, 0.13, P["cap_base"]
+    bm = bm_sphere((a, a, c), (0, 0, z0), 40, 20)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < z0 - 1e-4], context="VERTS")
+    p("Host_CapCrown", bm, "head", m_cap)
+    p("Host_CapBand", bm_cyl(a, 0.03, (0, 0, z0 - 0.0149), 40), "head", m_cap)
+    bm = bm_cyl(0.205, 0.018, (0, -HEAD_R, z0 - 0.012), 40)  # back half hides in the crown
+    bmesh.ops.scale(bm, verts=bm.verts, vec=(1.0, 0.84, 1.0), space=Matrix.Translation((0, HEAD_R, 0)))
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, -HEAD_R, z0 - 0.012),
+                     matrix=Matrix.Rotation(math.radians(13), 3, "X"))  # front tips down: reads as a cap
+    dark = "#" + "".join(f"{int(int(CAP.lstrip('#')[i:i + 2], 16) * 0.8):02X}" for i in (0, 2, 4))
+    m_brim = mat("CapBrim", dark, 0.6)  # darker, matte, low specular: it faces the key light and washed out
+    next(n for n in m_brim.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.12
+    p("Host_CapBrim", bm, "head", m_brim)
+    p("Host_CapButton", bm_cyl(0.028, 0.02, (0, 0, z0 + c - 0.004), 16), "head", m_cap)
+    h = 0.05
+    r_at = a * math.sqrt(1 - (h / c) ** 2)
+    tilt = math.degrees(math.atan2(h / c ** 2, r_at / a ** 2))
+    nrm = Vector((0, -math.cos(math.radians(tilt)), math.sin(math.radians(tilt))))
+    logo_mesh(rig, collection, m_logo, 0.1, Vector((0, -r_at, z0 + h)) + nrm * 0.004, tilt, 0.004)
+
+    hw = P["mouth_hw"]
+    build_mouth(rig, collection, m_mouth, hw, P["mouth_z"], lambda x: head_surface_y(x) - 0.0035)
+    purge_foreign()
+    return rig
+
+
+def build_character_procedural(collection):
     rig = build_rig(collection)
     m_skin = mat("Skin", SKIN, 0.38, 0.25)
     m_shirt = mat("Shirt", SHIRT, 0.45, 0.15)
@@ -345,33 +576,24 @@ def build_character(collection):
         p(f"Host_Brow.{side}", bm_box((0.12, 0.025, 0.028), (ex, -0.2985, 1.915), 0.008, 1), f"brow.{side}",
           m_brow)
 
-    # logo "?" on the cap front
-    t = text("Logo_tmp", "?", 0.13, (0, -0.318, 2.03), SKIN, collection, extrude=0.006, rough=0.35)
-    t.data.materials.clear()
-    t.data.materials.append(m_logo)
-    logo = text_to_mesh(t)
-    logo.name = "Host_Logo"
-    vg = logo.vertex_groups.new(name="head")
-    vg.add(list(range(len(logo.data.vertices))), 1.0, "REPLACE")
-    logo.modifiers.new("Armature", "ARMATURE").object = rig
-    logo.parent = rig
-
-    build_mouth(rig, collection, m_mouth)
+    logo_mesh(rig, collection, m_logo, 0.13, (0, -0.318, 2.03))  # "?" on the cap front
+    build_mouth(rig, collection, m_mouth, P["mouth_hw"], P["mouth_z"], lambda x: -0.2945)
     return rig
 
 
-def build_mouth(rig, collection, material):
-    """Flat mouth decal on the face with shape keys: open (lip-sync), smile (±), O."""
-    hw, n, y, zc = 0.10, 8, -0.2945, 1.66
+def build_mouth(rig, collection, material, hw, zc, surf_y):
+    """Mouth decal on the face (y = surf_y(x), so it can hug a curved head) with shape keys:
+    open (lip-sync), smile (±), O. Sizes scale with the half-width hw (0.10 = procedural host)."""
+    n, k = 12, hw / 0.10
     bm = bmesh.new()
     top, bot = [], []
     for i in range(n + 1):
         x = -hw + 2 * hw * i / n
         u = x / hw
-        thick = 0.013 * (1 - 0.55 * u * u)
-        curve = 0.010 * u * u
-        top.append(bm.verts.new((x, y, zc + curve + thick)))
-        bot.append(bm.verts.new((x, y, zc + curve - thick)))
+        thick = 0.013 * k * (1 - 0.55 * u * u)
+        curve = 0.010 * k * u * u
+        top.append(bm.verts.new((x, surf_y(x), zc + curve + thick)))
+        bot.append(bm.verts.new((x, surf_y(x), zc + curve - thick)))
     for i in range(n):
         bm.faces.new((top[i], bot[i], bot[i + 1], top[i + 1]))
     ob = part("Host_Mouth", bm, "head", material, rig, collection, smooth=False)
@@ -383,18 +605,20 @@ def build_mouth(rig, collection, material):
         kb = ob.shape_key_add(name=name, from_mix=False)
         for i, v in enumerate(verts):
             row_top = i % 2 == 0
-            kb.data[i].co = fn(Vector(v.co), row_top)
+            co = fn(Vector(v.co), row_top)
+            co.y = surf_y(co.x)  # stay on the face when the shape moves sideways
+            kb.data[i].co = co
         return kb
 
     def k_open(co, row_top):
         u = co.x / hw
         bulge = math.sqrt(max(0.0, 1 - u * u))
-        co.z += 0.012 * bulge if row_top else -0.075 * bulge
+        co.z += 0.012 * k * bulge if row_top else -0.075 * k * bulge
         return co
 
     def k_smile(co, row_top):
         u = co.x / hw
-        co.z += 0.03 * u * u - 0.008
+        co.z += (0.03 * u * u - 0.008) * k
         co.x *= 1.08
         return co
 
@@ -402,8 +626,8 @@ def build_mouth(rig, collection, material):
         u = co.x / hw
         bulge = math.sqrt(max(0.0, 1 - u * u))
         co.x *= 0.5
-        co.z += 0.022 * bulge if row_top else -0.045 * bulge
-        co.z -= 0.010 * u * u
+        co.z += 0.022 * k * bulge if row_top else -0.045 * k * bulge
+        co.z -= 0.010 * k * u * u
         return co
 
     key("open", k_open)
@@ -486,8 +710,9 @@ NEU = {"_neutral": True}
 PARENT = {b[0]: b[3] for b in BONES}
 REST_DIR = {b[0]: (Vector(b[2]) - Vector(b[1])).normalized() for b in BONES}
 LIMB_BASE = {"root", "hips", "chest", "head"}
-UPPER_LEN, LOWER_LEN = 0.26, 0.35  # shoulder→elbow, elbow→hand centre
-HEAD_PIVOT = Vector((0, 0, 1.50))
+UPPER_LEN = P["shoulder"][1] - P["elbow"]  # shoulder → elbow
+LOWER_LEN = P["elbow"] - P["hand_c"]       # elbow → hand centre
+HEAD_PIVOT = Vector((0, 0, P["neck"]))
 
 
 def depth(b: str) -> int:
@@ -521,7 +746,7 @@ def reach(side, target, pole=(0.7, 0.25, -0.65), shoulder=(0, 0, 0)):
     `shoulder` (given for L) slides the shoulder joint, e.g. inward/forward to reach the face."""
     s = 1 if side == "L" else -1
     off = Vector((shoulder[0] * s, shoulder[1], shoulder[2]))
-    sh = Vector((0.60 * s, 0, 1.38)) + off
+    sh = Vector((P["shoulder"][0] * s, 0, P["shoulder"][1])) + off
     d = Vector(target) - sh
     dist = min(d.length, UPPER_LEN + LOWER_LEN - 0.005)
     dirn = d.normalized()
@@ -546,6 +771,7 @@ def blink_keys(frames):
 
 def actions_spec():
     A = {}
+    pc = P["point_cross"]
     A["idle"] = dict(kind="loop", length=96, keys=[
         (1, M(R(chest=(0, 0, 0), head=(0, 0, 0)), L(hips=(0, 0, 0)), both("upper_arm", (0, -5, 0)),
               S(eye_L=(1, 1, 1), eye_R=(1, 1, 1)))),
@@ -570,10 +796,10 @@ def actions_spec():
     # ---- poses (held while the scene talks on; the talk loop keeps moving every bone they don't key)
     A["point_at_camera"] = dict(kind="pose", hold=10, keys=[
         (1, M(R(upper_arm_R=(0, 5, 0), forearm_R=(-10, 0, 0), hand_R=(0, 0, 0), chest=(0, 0, 0)), face())),
-        (6, M(aim3("R", (-0.42, -0.84, 0.34)), R(chest=(0, 0, 12)), face(0.5, 0, (0.015, 0)))),
-        (10, M(aim3("R", (-0.42, -0.88, 0.22)), R(chest=(0, 0, 10)))),
-        (30, M(aim3("R", (-0.40, -0.89, 0.20)), R(chest=(0, 0, 11)), face(0.45, 0, (0.012, 0)))),
-        (44, M(aim3("R", (-0.43, -0.88, 0.23)), R(chest=(0, 0, 10)), face(0.5, 0, (0.015, 0)))),
+        (6, M(aim3("R", (-0.42 * pc, -0.84, 0.34)), R(chest=(0, 0, 12)), face(0.5, 0, (0.015, 0)))),
+        (10, M(aim3("R", (-0.42 * pc, -0.88, 0.22)), R(chest=(0, 0, 10)))),
+        (30, M(aim3("R", (-0.40 * pc, -0.89, 0.20)), R(chest=(0, 0, 11)), face(0.45, 0, (0.012, 0)))),
+        (44, M(aim3("R", (-0.43 * pc, -0.88, 0.23)), R(chest=(0, 0, 10)), face(0.5, 0, (0.015, 0)))),
     ])
     A["point_side"] = dict(kind="pose", hold=10, keys=[
         (1, M(R(upper_arm_L=(0, -5, 0), forearm_L=(-10, 0, 0), head=(0, 0, 0), chest=(0, 0, 0)), face())),
@@ -598,7 +824,7 @@ def actions_spec():
     A["thinking"] = dict(kind="pose", hold=12, keys=[
         (1, M(R(upper_arm_R=(0, 5, 0), forearm_R=(-10, 0, 0), hand_R=(0, 0, 0), upper_arm_L=(0, -5, 0),
                 forearm_L=(-10, 0, 0), head=(0, 0, 0)), face())),
-        (12, M(reach("R", head_point((-0.05, -0.30, 1.47), (-6, -8, 6)) + Vector((0, -0.10, -0.09)),
+        (12, M(reach("R", head_point(P["chin"], (-6, -8, 6)) + Vector(P["chin_hand"]),
                      shoulder=(-0.09, -0.10, 0.03)),
                reach("L", (0.28, -0.36, 1.04)), R(head=(-6, -8, 6)),
                {"brow.L": {"l": (0, 0, 0.032), "r": (0, 6, 0)}, "brow.R": {"l": (0, 0, -0.004), "r": (0, 8, 0)},
@@ -607,7 +833,7 @@ def actions_spec():
         (48, M(R(head=(-5, -7, 5)))),
     ])
     fp_head = (17, 0, -22)
-    fp_hand = head_point((-0.04, -0.29, 1.80), fp_head) + head_normal(fp_head) * 0.09
+    fp_hand = head_point(P["face_pt"], fp_head) + head_normal(fp_head) * 0.09
     A["facepalm"] = dict(kind="pose", hold=10, max_hold=66, keys=[  # hides the face: keep it short
         (1, M(R(upper_arm_R=(0, 5, 0), forearm_R=(-10, 0, 0), hand_R=(0, 0, 0), head=(0, 0, 0), chest=(0, 0, 0)),
               face())),
@@ -1013,9 +1239,14 @@ CAMS = {
 }
 
 
+# the R15 head is smaller than the procedural one: pull the face shots in so it reads the same
+CAM_DIST_SCALE = {"close_up": 0.85, "medium": 0.92} if HOST_KIND == "r15" else {}
+
+
 def build_cameras():
     c = coll("CAMERAS")
     for name, (dist, pitch, yaw, lens, face_y) in CAMS.items():
+        dist *= CAM_DIST_SCALE.get(name, 1.0)
         cd = bpy.data.cameras.new("CAM_" + name)
         cd.lens = lens
         cd.sensor_fit = "AUTO"
@@ -1034,9 +1265,10 @@ def build_cameras():
 
 def framing_report(scene) -> dict:
     out = {}
-    pts = {"cap_top": (0, 0, 2.13), "brow": (0, -0.3, 1.93), "face": (0, -0.29, 1.76), "mouth": (0, -0.29, 1.62),
-           "chin": (0, -0.29, 1.48), "hips": (0, -0.2, 0.9), "feet": (0, -0.3, 0.0),
-           "hand_out_L": (0.78, 0, 1.0), "hand_out_R": (-0.78, 0, 1.0)}
+    fy = P["face_y"]
+    pts = {"cap_top": (0, 0, P["cap_top"]), "brow": (0, fy, P["brow"][2]), "face": (0, fy, P["head_c"]),
+           "mouth": (0, fy, P["mouth_z"]), "chin": (0, fy, P["head_bottom"]), "hips": (0, -0.2, P["hips"][0]),
+           "feet": (0, -0.3, 0.0), "hand_out_L": (0.78, 0, 1.0), "hand_out_R": (-0.78, 0, 1.0)}
     for name in CAMS:
         cam = bpy.data.objects["CAM_" + name]
         row = {}
@@ -1074,8 +1306,20 @@ def render_settings(scene):
     scene.view_settings.exposure = -0.35
 
 
+def host_dims(collection) -> list[float]:
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for ob in collection.objects:
+        if ob.type == "MESH":
+            for v in ob.data.vertices:
+                w = ob.matrix_world @ v.co
+                lo = Vector(map(min, lo, w))
+                hi = Vector(map(max, hi, w))
+    return [round(v, 3) for v in hi - lo]
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    print(f"[build] host = {HOST_KIND}" + (f" ({R15_RIG.name})" if R15_RIG else ""), flush=True)
     scene = bpy.context.scene
     scene.name = "Host"
     render_settings(scene)
@@ -1104,11 +1348,12 @@ def main():
         "sets": sorted(c.name for c in bpy.data.collections if c.name.startswith("SET_")),
         "cameras": sorted(o.name for o in bpy.data.objects if o.type == "CAMERA"),
         "host_tris": sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in host.objects if o.type == "MESH"),
-        "host_dims": [round(v, 3) for v in (2 * 0.77, 0.81, 2.13)],
+        "host": HOST_KIND,
+        "host_dims": host_dims(host),
         "framing": framing_report(scene),
     }
     ad.action = None
-    bpy.context.preferences.filepaths.save_version = 0  # no host.blend1 backups
+    bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backups
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT), compress=True)
     print("@@JSON@@" + json.dumps(report))
 

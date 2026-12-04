@@ -1,8 +1,10 @@
 """Stage 3 — timings.json → bg/scene_XX.mp4 (one clip per scene, exact frame counts)
 
-render.use_3d = true  → Blender renders the blocky host in its set, per scene
-                        (blender/render_scenes.py; host.blend is rebuilt by blender/build_host.py
-                        whenever the build script or config changes)
+render.use_3d = true  → Blender renders the host in its set, per scene (blender/render_scenes.py).
+                        render.host = "r15" (default) uses the local R15 rig (render.r15_rig, never
+                        committed); without that file it falls back to the procedural blocky host.
+                        blender/host_<kind>.blend is rebuilt by blender/build_host.py whenever the
+                        build scripts, the config or the rig file change.
 render.use_3d = false → animated two-color gradient per scene (ffmpeg only, fast fallback)
 The rest of the pipeline only needs bg/scene_XX.mp4, so nothing else changes.
 """
@@ -17,6 +19,7 @@ from .common import CONFIG_DIR, ROOT, StageError, load_json, log, run
 
 DEFAULT_BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 BLENDER_DIR = ROOT / "blender"
+DEFAULT_R15_RIG = "assets/rig/MrXen0_R15RIG_v1.2.blend"
 
 
 def scene_frames(timings: dict, fps: int) -> list[int]:
@@ -55,16 +58,29 @@ def blender_exe() -> Path:
     )
 
 
-def ensure_host(blender: Path) -> Path:
-    blend = BLENDER_DIR / "host.blend"
+def host_kind(cfg: dict) -> tuple[str, Path | None]:
+    """"r15" when asked for and the rig file is here, otherwise the procedural host."""
+    if cfg["render"].get("host", "r15") == "r15":
+        rig = ROOT / cfg["render"].get("r15_rig", DEFAULT_R15_RIG)
+        if rig.is_file():
+            return "r15", rig
+        log(f"  ⚠ ไม่พบริก R15 ที่ {rig} — ใช้พิธีกรบล็อกแบบ procedural แทน (ดู assets/rig/README.md)")
+    return "procedural", None
+
+
+def ensure_host(blender: Path, cfg: dict) -> Path:
+    kind, rig = host_kind(cfg)
+    blend = BLENDER_DIR / f"host_{kind}.blend"
     sources = [BLENDER_DIR / "build_host.py", BLENDER_DIR / "rig_util.py",
-               CONFIG_DIR / "channel.json", CONFIG_DIR / "scene_kit.json"]
+               CONFIG_DIR / "channel.json", CONFIG_DIR / "scene_kit.json"] + ([rig] if rig else [])
     if blend.exists() and blend.stat().st_mtime >= max(s.stat().st_mtime for s in sources):
         return blend
-    log("  สร้างตัวละคร + ฉาก (blender/host.blend) ...")
-    run([blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P", BLENDER_DIR / "build_host.py"])
+    log(f"  สร้างตัวละคร ({kind}) + ฉาก (blender/{blend.name}) ...")
+    # --disable-autoexec: the third-party rig file carries its own Python, which must never run
+    run([blender, "-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
+         "-P", BLENDER_DIR / "build_host.py", "--", "--host", kind])
     if not blend.exists():
-        raise StageError("build_host.py ไม่ได้สร้าง blender/host.blend")
+        raise StageError(f"build_host.py ไม่ได้สร้าง blender/{blend.name}")
     return blend
 
 
@@ -99,8 +115,9 @@ def encode_frames(frames_dir: Path, out: Path, n: int, cfg: dict, draft: bool) -
 
 def render_3d(clip_dir: Path, timings: dict, cfg: dict, draft: bool) -> None:
     blender = blender_exe()
-    blend = ensure_host(blender)
-    cmd = [blender, "-b", blend, "--python-exit-code", "1", "-P", BLENDER_DIR / "render_scenes.py", "--", clip_dir]
+    blend = ensure_host(blender, cfg)
+    cmd = [blender, "-b", "--disable-autoexec", blend, "--python-exit-code", "1",
+           "-P", BLENDER_DIR / "render_scenes.py", "--", clip_dir]
     if draft:
         cmd.append("--draft")
     log(f"  เรนเดอร์ 3D {len(timings['scenes'])} ฉาก (Blender, อาจใช้เวลาหลายนาที)")
