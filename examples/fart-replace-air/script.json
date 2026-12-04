@@ -1,0 +1,206 @@
+{
+  "topic": "ต้องตดคนละกี่ครั้ง ถึงจะแทนที่อากาศหายใจได้",
+  "title": "ต้องตดคนละกี่ครั้ง ถึงจะแทนอากาศทั้งโลก?",
+  "title_formula": "question",
+  "slug": "fart-replace-air",
+  "hook_text": "ตดแทนอากาศได้ไหม?",
+  "description": "ถ้าอากาศหายไปจากโลก แล้วต้องใช้ตดแทน คนทั้งโลกต้องตดคนละกี่ครั้ง? คำนวณจากงานวิจัยปริมาณตดปี 1991 มวลของชั้นบรรยากาศ และประชากรโลก\nแหล่งข้อมูลทั้งหมดอยู่ท้ายคำอธิบาย",
+  "hashtags": [
+    "#shorts",
+    "#รู้ไหมใครถาม",
+    "#ความรู้",
+    "#วิทยาศาสตร์"
+  ],
+  "scenes": [
+    {
+      "id": 1,
+      "narration": "ถ้าวันหนึ่งอากาศหายไปจากโลก แล้วต้องใช้ตดแทน เราต้องตดกันคนละกี่ครั้ง",
+      "on_screen_text": null,
+      "big_number": null,
+      "action": "point_at_camera",
+      "set": "studio",
+      "camera": "close_up",
+      "source_ids": []
+    },
+    {
+      "id": 2,
+      "narration": "เมื่อสามสิบกว่าปีก่อน นักวิจัยให้อาสาสมัครกินถั่วอบ แล้วต่อท่อเก็บตดทั้งวัน",
+      "on_screen_text": "งานวิจัยจริง",
+      "big_number": {
+        "value": "24 ชม.",
+        "unit": "เก็บตดผ่านท่อ"
+      },
+      "action": "facepalm",
+      "set": "bedroom",
+      "camera": "medium",
+      "source_ids": [
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "narration": "ผลคือ ตดหนึ่งครั้ง มีแก๊สแค่ประมาณเก้าสิบมิลลิลิตร",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "90",
+        "unit": "มิลลิลิตร ต่อครั้ง"
+      },
+      "action": "thinking",
+      "set": "bedroom",
+      "camera": "close_up",
+      "source_ids": [
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "narration": "แต่อากาศทั้งโลก หนักประมาณห้าพันล้านล้านตัน",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "5 พันล้านล้าน",
+        "unit": "ตัน"
+      },
+      "action": "shocked",
+      "set": "city_roundabout",
+      "camera": "low_angle",
+      "source_ids": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "narration": "หารให้คนทั้งโลกแปดพันล้านคน ต้องตดคนละเกือบหกล้านล้านครั้ง",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "5.7 ล้านล้าน",
+        "unit": "ครั้ง ต่อคน"
+      },
+      "action": "point_side",
+      "set": "city_roundabout",
+      "camera": "medium",
+      "source_ids": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "narration": "ถ้าตดวันละสิบสี่ครั้งแบบคนปกติ ต้องตดไม่หยุดนานกว่าหนึ่งพันล้านปี",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "1 พันล้าน",
+        "unit": "ปี"
+      },
+      "action": "shrug",
+      "set": "park",
+      "camera": "wide",
+      "source_ids": [
+        4
+      ]
+    },
+    {
+      "id": 7,
+      "narration": "หรือถ้าจะใช้ตดแทนลมหายใจของคุณคนเดียว ต้องตดหนึ่งจุดสี่ครั้งทุกวินาที",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "1.4",
+        "unit": "ครั้ง ทุกวินาที"
+      },
+      "action": "laugh",
+      "set": "park",
+      "camera": "medium",
+      "source_ids": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": 8,
+      "narration": "ข่าวดีคือ ตดเกือบสองในสามเป็นไนโตรเจน แก๊สตัวเดียวกับในอากาศ",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "65%",
+        "unit": "ไนโตรเจน"
+      },
+      "action": "nod",
+      "set": "studio",
+      "camera": "medium",
+      "source_ids": [
+        6
+      ]
+    },
+    {
+      "id": 9,
+      "narration": "ข่าวร้ายคือ มีออกซิเจนแค่ประมาณสองเปอร์เซ็นต์ หายใจเข้าไปไม่ถึงนาทีก็หมดสติ",
+      "on_screen_text": null,
+      "big_number": {
+        "value": "2%",
+        "unit": "ออกซิเจน"
+      },
+      "action": "shake_head",
+      "set": "studio",
+      "camera": "close_up",
+      "source_ids": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": 10,
+      "narration": "แชร์ความรู้นี้ไปให้เพื่อนของคุณ",
+      "on_screen_text": null,
+      "big_number": null,
+      "action": "serious_stare",
+      "set": "studio",
+      "camera": "close_up",
+      "source_ids": [],
+      "is_outro": true
+    }
+  ],
+  "sources": [
+    {
+      "id": 1,
+      "title": "Tomlin, Lowis & Read (1991) Investigation of normal flatus production in healthy volunteers. Gut 32:665–669",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1648028/",
+      "note": "อาสาสมัคร 10 คน กินอาหารปกติ + ถั่วอบ 200 ก./วัน เก็บแก๊สผ่านท่อทางทวารหนัก 24 ชม. ปริมาณต่อครั้ง 33–125 มล. (median ~90 มล. จากฉบับเต็ม — ควรเทียบกับบทความที่ตีพิมพ์), รวมต่อวัน median 705 มล."
+    },
+    {
+      "id": 2,
+      "title": "NASA Technical Reports Server — mass of Earth's atmosphere",
+      "url": "https://ntrs.nasa.gov/api/citations/20180006898/downloads/20180006898.pdf",
+      "note": "มวลบรรยากาศ ≈ 5.15×10^18 กก. = 5.15×10^15 ตัน (ห้าพันล้านล้านตัน). คำนวณเอง: ที่ความหนาแน่นระดับน้ำทะเล 1.225 กก./ลบ.ม. ได้ปริมาตร ≈ 4.2×10^21 ลิตร ÷ 0.09 ลิตร/ครั้ง ≈ 4.7×10^22 ครั้ง"
+    },
+    {
+      "id": 3,
+      "title": "UN World Population Prospects 2024",
+      "url": "https://www.un.org/development/desa/pd/world-population-prospects-2024",
+      "note": "ประชากรโลกเกือบ 8.2 พันล้านคน (กลางปี 2024). คำนวณเอง: 4.7×10^22 ÷ 8.2×10^9 ≈ 5.7×10^12 ครั้งต่อคน"
+    },
+    {
+      "id": 4,
+      "title": "NIDDK — Symptoms & Causes of Gas in the Digestive Tract",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/gas-digestive-tract/symptoms-causes",
+      "note": "คนเราผายลมเฉลี่ยวันละ 8–14 ครั้ง (ถึง 25 ครั้งยังถือว่าปกติ). คำนวณเอง: 5.7×10^12 ÷ 14 ครั้ง/วัน ≈ 4.1×10^11 วัน ≈ 1.1 พันล้านปี"
+    },
+    {
+      "id": 5,
+      "title": "HowStuffWorks — How much oxygen does a person consume in a day?",
+      "url": "https://health.howstuffworks.com/human-bodysystems/respiratory/question98.htm",
+      "note": "ผู้ใหญ่พักอยู่เฉยๆ หายใจราว 11,000 ลิตร/วัน. คำนวณเอง: 11,000 ÷ 0.09 ≈ 122,000 ครั้ง/วัน ≈ 1.4 ครั้ง/วินาที"
+    },
+    {
+      "id": 6,
+      "title": "Meta-Analysis of the Composition of Human Intestinal Gases (2022)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34623578/",
+      "note": "ค่าเฉลี่ยรวม: ไนโตรเจน ~65%, มีเทน ~14%, คาร์บอนไดออกไซด์ ~10%, ไฮโดรเจน ~3%, ออกซิเจน ~2% (แต่ละคนต่างกันมาก)"
+    },
+    {
+      "id": 7,
+      "title": "OSHA — Confined Space Handout: Effects of Oxygen",
+      "url": "https://www.osha.gov/sites/default/files/2018-12/fy15_sh-27664-sh5_Confined_Space_Handout_Effects_of_Oxygen.pdf",
+      "note": "ออกซิเจนต่ำกว่า 6%: โคม่าภายใน 40 วินาที"
+    }
+  ],
+  "outro": "แชร์ความรู้นี้ไปให้เพื่อนของคุณ"
+}

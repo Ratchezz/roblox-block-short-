@@ -1,0 +1,28 @@
+# secrets
+.env
+.secrets/
+client_secret*.json
+
+# generated clips
+output/*
+!output/.gitkeep
+
+# Blender build output (rebuilt from blender/build_host.py automatically)
+blender/*.blend
+blender/*.blend1
+
+# third-party rigs: the rig's bundled script may not be redistributed and this
+# repo is public, so the .blend stays local (see assets/rig/README.md)
+assets/rig/*.blend
+assets/rig/*.blend1
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,90 @@
+{
+  "name": "รู้ไหมใครถาม",
+  "language": "th",
+  "concept": "คำถามเพี้ยนๆ ไร้สาระ แต่ตอบอย่างจริงจังด้วยงานวิจัยและตัวเลขจริง ให้คนดูรู้สึก 'ดูทำไมเนี่ย'",
+  "outro": "แชร์ความรู้นี้ไปให้เพื่อนของคุณ",
+  "outro_action": "serious_stare",
+  "outro_camera": "close_up",
+  "duration_target_sec": 45,
+
+  "video": { "width": 1080, "height": 1920, "fps": 30, "tail_sec": 0.8 },
+
+  "host": {
+    "skin": "#F5C542",
+    "shirt": "#1FB5A8",
+    "pants": "#2D3047",
+    "hair": "cap",
+    "hair_color": "#E94F37"
+  },
+
+  "script": {
+    "backend": "auto",
+    "model": "claude-opus-5-5",
+    "max_title_formula_share": 0.3,
+    "history_window": 20,
+    "chars_per_sec": 14
+  },
+
+  "voice": {
+    "tts": "magnific",
+    "magnific_voice": "naomi",
+    "magnific_model": "ElevenLabs v4",
+    "scene_gap_sec": 0.12,
+    "outro_gap_sec": 0.35,
+    "whisper_model": "small",
+    "whisper_device": "cpu",
+    "edge_voice": "th-TH-NiwatNeural",
+    "edge_rate": "+5%",
+    "elevenlabs_model": "eleven_v3",
+    "elevenlabs_output_format": "mp3_44100_128",
+    "stability": 0.5,
+    "similarity_boost": 0.8
+  },
+
+  "render": {
+    "use_3d": true,
+    "palette": [
+      ["#1FB5A8", "#2D3047"],
+      ["#E94F37", "#3F1D38"],
+      ["#F5C542", "#E94F37"],
+      ["#5B5FEF", "#1B1B3A"],
+      ["#2EC4B6", "#011627"],
+      ["#FF8C42", "#6A0572"]
+    ]
+  },
+
+  "captions": {
+    "font_file": "C:/Windows/Fonts/leelawdb.ttf",
+    "font_name": "Leelawadee",
+    "size": 104,
+    "max_chars": 14,
+    "color": "#FFFFFF",
+    "outline_color": "#000000",
+    "outline": 9,
+    "shadow": 3,
+    "y": 0.64,
+    "hook_y": 0.15,
+    "hook_size": 80,
+    "hook_box_color": "#E94F37",
+    "big_number_y": 0.40,
+    "big_number_y_with_host": 0.17,
+    "note_y_with_number": 0.085,
+    "big_number_size": 200,
+    "big_number_color": "#FFE14D",
+    "unit_size": 84,
+    "decor": true
+  },
+
+  "audio": {
+    "music_volume_db": -20,
+    "loudness_lufs": -14
+  },
+
+  "publish": {
+    "privacy": "private",
+    "category_id": "27",
+    "made_for_kids": false,
+    "contains_synthetic_media": true,
+    "tags": ["รู้ไหมใครถาม", "ความรู้", "shorts"]
+  }
+}

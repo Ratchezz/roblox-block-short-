@@ -1,0 +1,12 @@
+# core
+pythainlp>=5.0        # ตัดคำไทย (ซับ + จับเวลา)
+faster-whisper>=1.0   # จับเวลาคำต่อคำจากไฟล์เสียง Magnific (ไม่มี timestamps)
+
+# script backend "api" (ไม่จำเป็นถ้าให้ Claude Code เขียนบทในแชท)
+anthropic>=2.16
+
+# dev: เสียงทดสอบฟรี (ห้ามใช้ลงคลิปจริง)
+edge-tts>=7.4         # รุ่นเก่ากว่านี้โดน 403
+
+# optional: ElevenLabs API ตรง (ถ้าวันหลังสมัคร)
+requests>=2.31

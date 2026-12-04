@@ -1,0 +1,18 @@
+{
+  "_source": "TubeLab (@TubeLabHQ), 10 Title Formats that won on YouTube in November 2026 — ดู docs/tubelab-notes.md",
+  "_how_to_use": "เลือกสูตรที่เข้ากับหัวข้อ ห้ามใช้สูตรเดียวเกิน max_title_formula_share ของคลิปล่าสุด (config/channel.json) ถ้าไม่เข้าสูตรไหน ใช้ 'question' (ตั้งชื่อเป็นคำถามตรงๆ) ได้ แต่ก็นับโควตาเหมือนกัน",
+  "formulas": [
+    {"id": "dark_side", "en": "The Dark Side of [X] Explained", "th": "ด้านมืดของ [X]", "outlier": 10.4, "videos": 18, "median_views": 145000, "hooks": ["curiosity", "secret", "pain point"]},
+    {"id": "new_king", "en": "Is [X] the New King of [Y]?", "th": "[X] คือราชาคนใหม่ของ [Y]?", "outlier": 9.9, "videos": 18, "median_views": 79900, "hooks": ["question", "controversy", "curiosity"]},
+    {"id": "hard_truth", "en": "The Hard Truth About [X]", "th": "ความจริงที่เจ็บปวดของ [X]", "outlier": 9.6, "videos": 29, "median_views": 61000, "hooks": ["controversy", "curiosity", "authority"]},
+    {"id": "most_on_earth", "en": "Why [X] Are the [Y] on Earth", "th": "ทำไม [X] ถึงเป็น [Y] ที่สุดในโลก", "outlier": 9.4, "videos": 20, "median_views": 190000, "hooks": ["curiosity", "question", "controversy"]},
+    {"id": "strangest", "en": "The Strangest [X] on Earth", "th": "[X] ที่แปลกที่สุดในโลก", "outlier": 9.2, "videos": 23, "median_views": 217000, "hooks": ["curiosity", "secret", "controversy"]},
+    {"id": "really_inside", "en": "What Really Happens Inside [X]", "th": "เกิดอะไรขึ้นจริงๆ ข้างใน [X]", "outlier": 8.5, "videos": 44, "median_views": 64700, "hooks": ["curiosity", "open loop", "secret"]},
+    {"id": "took_years", "en": "Why [X] Took [Y] Years", "th": "ทำไม [X] ใช้เวลาตั้ง [Y] ปี", "outlier": 7.9, "videos": 25, "median_views": 143000, "hooks": ["curiosity", "question", "open loop"]},
+    {"id": "true_story", "en": "The True Story Behind [X]", "th": "เรื่องจริงเบื้องหลัง [X]", "outlier": 7.5, "videos": 74, "median_views": 103000, "hooks": ["curiosity", "open loop", "story"]},
+    {"id": "everyone_leaving", "en": "Why Everyone Is Leaving [X]", "th": "ทำไมทุกคนถึงหนีออกจาก [X]", "outlier": 7.2, "videos": 29, "median_views": 54500, "hooks": ["question", "controversy", "curiosity"]},
+    {"id": "nobody_lives", "en": "Why Nobody Lives in [X]", "th": "ทำไมไม่มีใครอาศัยอยู่ที่ [X]", "outlier": 7.2, "videos": 24, "median_views": 114000, "hooks": ["curiosity", "question", "solution"]},
+    {"id": "question", "en": "(the absurd question itself)", "th": "ตั้งชื่อเป็นคำถามเพี้ยนตรงๆ เช่น ต้องตดคนละกี่ครั้ง ถึงจะแทนอากาศทั้งโลก?", "outlier": null, "videos": null, "median_views": null, "hooks": ["question", "curiosity"]}
+  ],
+  "worn_out_words": ["insane", "ultimate guide", "you won't believe", "ไม่น่าเชื่อ", "สุดยอด", "ห้ามพลาด"]
+}
