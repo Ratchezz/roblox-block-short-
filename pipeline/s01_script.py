@@ -27,6 +27,7 @@ def script_schema(kit: dict) -> dict:
         "properties": {
             "id": {"type": "integer"},
             "narration": {"type": "string"},
+            "narration_en": {"type": "string"},
             "on_screen_text": {"type": ["string", "null"]},
             "big_number": {
                 "anyOf": [
@@ -44,7 +45,8 @@ def script_schema(kit: dict) -> dict:
             "camera": {"type": "string", "enum": list(kit["cameras"])},
             "source_ids": {"type": "array", "items": {"type": "integer"}},
         },
-        "required": ["id", "narration", "on_screen_text", "big_number", "action", "set", "camera", "source_ids"],
+        "required": ["id", "narration", "narration_en", "on_screen_text", "big_number", "action", "set", "camera",
+                     "source_ids"],
         "additionalProperties": False,
     }
     source = {
@@ -106,7 +108,9 @@ def rules_text(cfg: dict, kit: dict) -> str:
 12. slug: ภาษาอังกฤษตัวเล็กคั่นด้วย - ไม่เกิน 5 คำ
 13. title_formula เลือกจากรายการนี้ (ห้ามใช้ตัวที่เต็มโควตา) แล้วเขียน title เป็นภาษาไทยตามโครงสูตร ด้วยน้ำเสียงช่อง ไม่ใช่แปลตรงตัว:
 {formulas}
-14. description 2–3 บรรทัด + บอกว่าข้อมูลมาจากไหน; hashtags 3–5 อัน มี #shorts"""
+14. description 2–3 บรรทัด + บอกว่าข้อมูลมาจากไหน; hashtags 3–5 อัน มี #shorts
+15. narration_en: คำแปลภาษาอังกฤษของ narration (เป็นซับบรรทัดล่าง) แปลให้เป็นธรรมชาติ สั้นกระชับ ใช้ตัวเลขอารบิกได้
+    ใส่ , หรือ . หรือ ? ตรงที่บทไทยเว้นวรรค ให้ท่อนภาษาอังกฤษมีจำนวนเท่ากับท่อนภาษาไทย (ระบบจะโชว์ทีละท่อนตามเวลาที่พูดท่อนไทยนั้น)"""
 
 
 # ---------------------------------------------------------------- api backend
@@ -185,6 +189,7 @@ def finalize(script: dict, cfg: dict) -> dict:
     scenes.append({
         "id": len(scenes) + 1,
         "narration": outro,
+        "narration_en": cfg.get("outro_en", ""),
         "on_screen_text": None,
         "big_number": None,
         "action": cfg["outro_action"],

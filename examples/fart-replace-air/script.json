@@ -15,6 +15,7 @@
     {
       "id": 1,
       "narration": "ถ้าวันหนึ่งอากาศหายไปจากโลก แล้วต้องใช้ตดแทน เราต้องตดกันคนละกี่ครั้ง",
+      "narration_en": "If all the air on Earth vanished one day, and we had to use farts instead, how many would each of us need?",
       "on_screen_text": null,
       "big_number": null,
       "action": "point_at_camera",
@@ -25,6 +26,7 @@
     {
       "id": 2,
       "narration": "เมื่อสามสิบกว่าปีก่อน นักวิจัยให้อาสาสมัครกินถั่วอบ แล้วต่อท่อเก็บตดทั้งวัน",
+      "narration_en": "Over thirty years ago, researchers fed volunteers baked beans, then hooked up a tube to collect their farts all day.",
       "on_screen_text": "งานวิจัยจริง",
       "big_number": {
         "value": "24 ชม.",
@@ -40,6 +42,7 @@
     {
       "id": 3,
       "narration": "ผลคือ ตดหนึ่งครั้ง มีแก๊สแค่ประมาณเก้าสิบมิลลิลิตร",
+      "narration_en": "The result? One fart. Only about 90 mL of gas.",
       "on_screen_text": null,
       "big_number": {
         "value": "90",
@@ -55,6 +58,7 @@
     {
       "id": 4,
       "narration": "แต่อากาศทั้งโลก หนักประมาณห้าพันล้านล้านตัน",
+      "narration_en": "But Earth's entire atmosphere? It weighs about 5 quadrillion tonnes.",
       "on_screen_text": null,
       "big_number": {
         "value": "5 พันล้านล้าน",
@@ -70,6 +74,7 @@
     {
       "id": 5,
       "narration": "หารให้คนทั้งโลกแปดพันล้านคน ต้องตดคนละเกือบหกล้านล้านครั้ง",
+      "narration_en": "Split among 8 billion people, that's nearly 6 trillion farts each.",
       "on_screen_text": null,
       "big_number": {
         "value": "5.7 ล้านล้าน",
@@ -87,6 +92,7 @@
     {
       "id": 6,
       "narration": "ถ้าตดวันละสิบสี่ครั้งแบบคนปกติ ต้องตดไม่หยุดนานกว่าหนึ่งพันล้านปี",
+      "narration_en": "At a normal 14 farts a day, you'd be farting nonstop for over a billion years.",
       "on_screen_text": null,
       "big_number": {
         "value": "1 พันล้าน",
@@ -102,6 +108,7 @@
     {
       "id": 7,
       "narration": "หรือถ้าจะใช้ตดแทนลมหายใจของคุณคนเดียว ต้องตดหนึ่งจุดสี่ครั้งทุกวินาที",
+      "narration_en": "And just to replace your own breathing, you'd need 1.4 farts every second.",
       "on_screen_text": null,
       "big_number": {
         "value": "1.4",
@@ -118,6 +125,7 @@
     {
       "id": 8,
       "narration": "ข่าวดีคือ ตดเกือบสองในสามเป็นไนโตรเจน แก๊สตัวเดียวกับในอากาศ",
+      "narration_en": "The good news: nearly two-thirds of a fart is nitrogen, the same gas as in air.",
       "on_screen_text": null,
       "big_number": {
         "value": "65%",
@@ -133,6 +141,7 @@
     {
       "id": 9,
       "narration": "ข่าวร้ายคือ มีออกซิเจนแค่ประมาณสองเปอร์เซ็นต์ หายใจเข้าไปไม่ถึงนาทีก็หมดสติ",
+      "narration_en": "The bad news: it's only about 2% oxygen, so you'd pass out in under a minute.",
       "on_screen_text": null,
       "big_number": {
         "value": "2%",
@@ -149,6 +158,7 @@
     {
       "id": 10,
       "narration": "แชร์ความรู้นี้ไปให้เพื่อนของคุณ",
+      "narration_en": "Share this with your friends.",
       "on_screen_text": null,
       "big_number": null,
       "action": "serious_stare",

@@ -13,7 +13,7 @@
 | `script` | Claude ค้นข้อมูลจริง เขียนบท ตรวจกฎ ต่อท้ายด้วยประโยคปิด | `script.json` |
 | `voice` | เสียง ElevenLabs (ผ่านเว็บ Magnific, เสียง naomi) → Whisper จับเวลาคำต่อคำ | `voice.mp3`, `timings.json` |
 | `visuals` | Blender เรนเดอร์พิธีกรตามท่า/ฉาก/กล้องของแต่ละฉาก ขยับปากตามคำพูด | `bg/scene_XX.mp4` |
-| `captions` | ซับไทยเด้งทีละคำ, hook ตัวใหญ่ตอนต้น, ตัวเลขใหญ่ + หน่วย | `captions.ass` |
+| `captions` | ซับ 2 ภาษา: ไทยเด้งทีละคำ (บน) + อังกฤษทีละท่อนตามจังหวะท่อนไทย (ล่าง), hook ตัวใหญ่ตอนต้น, ตัวเลขใหญ่ + หน่วย | `captions.ass` |
 | `assemble` | ffmpeg รวมภาพ + เสียง (+ เพลง/เอฟเฟกต์ถ้ามี) ปรับดัง −14 LUFS | `final.mp4`, `preview.jpg` |
 
 ## ติดตั้ง (Windows)
@@ -56,6 +56,7 @@ python run.py --clip output/2026-12-03_fart-replace-air
 
 - ทุกตัวเลขต้องมีแหล่งอ้างอิงจริงใน `sources` — ห้ามแต่งตัวเลข
 - บทพากย์ห้ามมีเลขอารบิก ให้เขียนเป็นคำอ่าน (“เก้าสิบ”) แล้วใส่ตัวเลขจริงใน `big_number`
+- ทุกฉากต้องมี `narration_en` (ซับอังกฤษบรรทัดล่าง) ใส่ `,` `.` `?` ตรงที่บทไทยเว้นวรรค ให้จำนวนท่อนเท่ากัน
 - ท่า/ฉาก/กล้องต้องมาจาก [`config/scene_kit.json`](config/scene_kit.json) เท่านั้น
 - สูตรชื่อคลิป ([`config/title_formulas.json`](config/title_formulas.json), จากข้อมูล TubeLab) ใช้สูตรเดียวได้ไม่เกิน 30% ของ 20 คลิปล่าสุด — ดู [docs/tubelab-notes.md](docs/tubelab-notes.md)
 - ตอนอัปโหลด YouTube ให้ติ๊ก “altered or synthetic content” (เสียง AI)

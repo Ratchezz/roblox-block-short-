@@ -3,12 +3,14 @@
 Everything drawn on top of the video is one ASS subtitle file, burned in by ffmpeg/libass
 (HarfBuzz shapes Thai correctly):
   - word-pop captions (a few Thai words at a time, popping in as they are spoken)
+  - an English line under them (scene's narration_en, one clause at a time, timed to the Thai phrase)
   - hook text in the first seconds, on_screen_text per scene
   - big numbers with their unit
   - faint floating "?" marks in the background
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .common import hex_to_rgb, load_json, log, visible_len
@@ -32,17 +34,25 @@ def esc(text: str) -> str:
     return text.replace("\\", "＼").replace("{", "｛").replace("}", "｝").replace("\n", " ")
 
 
+# Thai number words (and กี่): never end a caption chunk on one, so "เก้า|สิบมิลลิลิตร" or
+# "หนึ่ง|พันล้านปี" can't happen; the number moves to the next chunk together with its unit.
+GLUE_RE = re.compile(r"^(?:ศูนย์|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ยี่|เอ็ด|ร้อย|พัน|หมื่น|แสน|ล้าน|จุด|ครึ่ง|กี่)+$")
+
+
 def chunk_words(words: list[dict], max_chars: int) -> list[list[dict]]:
     chunks: list[list[dict]] = []
     cur: list[dict] = []
-    width = 0
     for w in words:
-        n = visible_len(w["text"])
-        if cur and width + n > max_chars:
-            chunks.append(cur)
-            cur, width = [], 0
+        width = sum(visible_len(x["text"]) for x in cur)
+        if cur and width + visible_len(w["text"]) > max_chars:
+            k = len(cur)  # break before cur[k]; step back over trailing number words
+            while k > 0 and GLUE_RE.match(cur[k - 1]["text"].strip()):
+                k -= 1
+            if k == 0:  # the whole chunk is one number: break where it is
+                k = len(cur)
+            chunks.append(cur[:k])
+            cur = cur[k:]
         cur.append(w)
-        width += n
     if cur:
         chunks.append(cur)
     return chunks
@@ -62,6 +72,8 @@ def header(cfg: dict) -> str:
         ("Big", c["big_number_size"], ass_color(c["big_number_color"]), black, shadow, 1, 12, 5),
         ("Unit", c["unit_size"], white, black, shadow, 1, 8, 3),
         ("Deco", 520, ass_color("#FFFFFF", 0xD8), black, shadow, 1, 0, 0),
+        ("SubEn", c.get("en_size", 56), ass_color(c.get("en_color", "#FFFFFF")), black, shadow, 1,
+         c.get("en_outline", 6), 2),
     ]
     lines = [
         "[Script Info]",
@@ -87,6 +99,63 @@ def dialogue(layer: int, start: float, end: float, style: str, text: str) -> str
 
 
 POP = r"\fscx55\fscy55\t(0,90,\fscx112\fscy112)\t(90,170,\fscx100\fscy100)"
+CLAUSE_RE = re.compile(r"(?<=[,.;:?!])\s+")
+
+
+def phrase_starts(narration: str, words: list[dict], fallback: float) -> list[float]:
+    """Start time of each space-separated Thai phrase, read off the aligned words."""
+    phrases = narration.split()
+    ends, pos = [], 0
+    for p in phrases:
+        pos += len(p)
+        ends.append(pos)
+    starts: list[float | None] = [None] * len(phrases)
+    cum, k = 0, 0
+    for w in words:
+        while k < len(ends) - 1 and cum >= ends[k]:
+            k += 1
+        if starts[k] is None:
+            starts[k] = w["start"]
+        cum += len(w["text"].replace(" ", ""))
+    prev = fallback
+    for i, s in enumerate(starts):  # phrases the aligner gave no word to: reuse the previous start
+        starts[i] = prev = max(prev, s if s is not None else prev)
+    return starts  # type: ignore[return-value]
+
+
+def english_segments(sc: dict, st: dict, min_sec: float) -> list[tuple[float, float, str]]:
+    """Split narration_en at clause punctuation; each clause shows while its Thai phrase is spoken.
+
+    Clause count == Thai phrase count → exact timing per phrase; otherwise the clauses share the
+    scene's speech time by length. Clauses shorter than min_sec merge into a neighbour.
+    """
+    text = (sc.get("narration_en") or "").strip()
+    if not text:
+        return []
+    parts = [p.strip() for p in CLAUSE_RE.split(text) if p.strip()]
+    a, b = st["start"], st["end"] - 0.02
+    words = st["words"]
+    t0 = words[0]["start"] if words else a
+    if len(parts) == len(sc.get("narration", "").split()) and words:
+        starts = phrase_starts(sc["narration"], words, t0)
+    else:
+        weights = [max(len(p), 1) for p in parts]
+        span = max(b - t0, 0.1)
+        starts, acc = [], t0
+        for wgt in weights:
+            starts.append(acc)
+            acc += span * wgt / sum(weights)
+    segs = [[starts[i], starts[i + 1] if i + 1 < len(parts) else b, parts[i]] for i in range(len(parts))]
+    merged: list[list] = []
+    for seg in segs:
+        if merged and merged[-1][1] - merged[-1][0] < min_sec:
+            merged[-1] = [merged[-1][0], seg[1], f"{merged[-1][2]} {seg[2]}"]
+        else:
+            merged.append(seg)
+    if len(merged) > 1 and merged[-1][1] - merged[-1][0] < min_sec:
+        last = merged.pop()
+        merged[-1] = [merged[-1][0], last[1], f"{merged[-1][2]} {last[2]}"]
+    return [(s, e, t) for s, e, t in merged if e > s]
 
 
 def build(script: dict, timings: dict, cfg: dict) -> str:
@@ -142,6 +211,13 @@ def build(script: dict, timings: dict, cfg: dict) -> str:
             end = max(end, start + 0.25)
             text = "".join(w["text"] for w in ch)
             events.append(dialogue(5, start, end, "Caption", rf"{{\an5\pos({cx},{int(H * c['y'])}){POP}}}{esc(text)}"))
+
+        # English line under the Thai (top-anchored, so a 2-line clause grows downward)
+        if c.get("en_enabled", True):
+            for s, e, text in english_segments(sc, st, c.get("en_min_sec", 1.1)):
+                events.append(dialogue(
+                    5, s, e, "SubEn", rf"{{\an8\q0\pos({cx},{int(H * c.get('en_y', 0.683))})\fad(60,60)}}{esc(text)}"
+                ))
 
     return header(cfg) + "\n" + "\n".join(events) + "\n"
 

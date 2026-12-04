@@ -3,6 +3,7 @@
   "language": "th",
   "concept": "คำถามเพี้ยนๆ ไร้สาระ แต่ตอบอย่างจริงจังด้วยงานวิจัยและตัวเลขจริง ให้คนดูรู้สึก 'ดูทำไมเนี่ย'",
   "outro": "แชร์ความรู้นี้ไปให้เพื่อนของคุณ",
+  "outro_en": "Share this with your friends.",
   "outro_action": "serious_stare",
   "outro_camera": "close_up",
   "duration_target_sec": 45,
@@ -72,7 +73,13 @@
     "big_number_size": 200,
     "big_number_color": "#FFE14D",
     "unit_size": 84,
-    "decor": true
+    "decor": true,
+    "en_enabled": true,
+    "en_size": 56,
+    "en_y": 0.683,
+    "en_color": "#FFFFFF",
+    "en_outline": 6,
+    "en_min_sec": 1.1
   },
 
   "audio": {

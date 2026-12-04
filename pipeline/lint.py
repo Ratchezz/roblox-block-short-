@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .common import DIGITS_RE, load_config, load_json, load_kit, utf8_console, visible_len
+from .s04_captions import CLAUSE_RE
 from .titles import load_formulas, usage
 
 REQUIRED_TOP = ["topic", "title", "title_formula", "slug", "hook_text", "description", "scenes", "sources"]
@@ -52,6 +53,18 @@ def check(script: dict, cfg: dict | None = None, kit: dict | None = None) -> tup
             errors.append(f"ฉาก {sid}: มีตัวเลขในบทพากย์ — เขียนเป็นคำอ่าน แล้วใส่ตัวเลขจริงใน big_number")
         if visible_len(text) > 90:
             warnings.append(f"ฉาก {sid}: บทยาว {visible_len(text)} ตัวอักษร (ควรสั้น 1–2 ประโยค)")
+        en = (sc.get("narration_en") or "").strip()
+        if cfg["captions"].get("en_enabled", True):
+            if not en:
+                errors.append(f"ฉาก {sid}: ไม่มี narration_en (ซับอังกฤษบรรทัดล่าง)")
+            else:
+                n_en = len([p for p in CLAUSE_RE.split(en) if p.strip()])
+                n_th = len(text.split())
+                if n_en != n_th:
+                    warnings.append(f"ฉาก {sid}: ซับอังกฤษมี {n_en} ท่อน แต่บทไทยมี {n_th} ท่อน "
+                                    "(ใส่ , . ? ให้ตรงกับช่องว่างในบทไทย จะได้ขึ้นตรงจังหวะ)")
+                if len(en) > 120:
+                    warnings.append(f"ฉาก {sid}: ซับอังกฤษยาว {len(en)} ตัวอักษร (ควรไม่เกิน ~120)")
         for key, pool in (("action", kit["actions"]), ("set", kit["sets"]), ("camera", kit["cameras"])):
             if sc.get(key) not in pool:
                 errors.append(f"ฉาก {sid}: {key} '{sc.get(key)}' ไม่อยู่ใน config/scene_kit.json")

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import os
 import wave
 from pathlib import Path
@@ -120,8 +121,13 @@ def run_stage(clip_dir: Path, cfg: dict, tts: str | None = None) -> None:
 
     audio = find_audio(clip_dir, "voice")
     words_file = clip_dir / "voice_words.json"
-    if audio and (clip_dir / "script.json").stat().st_mtime > audio.stat().st_mtime:
-        generated = words_file.exists() and load_json(words_file).get("source") in ("edge", "elevenlabs")
+    prev = load_json(words_file) if words_file.exists() else {}
+    if "text" in prev:  # the spoken text the audio was made/aligned from
+        stale = prev["text"].strip() != text.strip()
+    else:  # older clips: fall back to file times
+        stale = bool(audio) and (clip_dir / "script.json").stat().st_mtime > audio.stat().st_mtime
+    if audio and stale:
+        generated = prev.get("source") in ("edge", "elevenlabs")
         if generated:  # we made it ourselves → just make it again
             audio.unlink()
             words_file.unlink()
@@ -132,11 +138,11 @@ def run_stage(clip_dir: Path, cfg: dict, tts: str | None = None) -> None:
         if tts == "edge":
             audio = clip_dir / "voice.mp3"
             log("  สร้างเสียงทดสอบด้วย edge-tts (ห้ามใช้ลงคลิปจริง) ...")
-            save_json(words_file, {"source": "edge", "words": synth_edge(text, audio, cfg)})
+            save_json(words_file, {"source": "edge", "text": text, "words": synth_edge(text, audio, cfg)})
         elif tts == "elevenlabs":
             audio = clip_dir / "voice.mp3"
             log("  สร้างเสียงด้วย ElevenLabs API ...")
-            save_json(words_file, {"source": "elevenlabs", "words": synth_elevenlabs(text, audio, cfg)})
+            save_json(words_file, {"source": "elevenlabs", "text": text, "words": synth_elevenlabs(text, audio, cfg)})
         else:
             outro_note = "" if outro_asset else (
                 "\n(ยังไม่มี assets/voice/outro.mp3 — บทนี้จึงรวมประโยคปิดท้ายไว้ด้วย "
@@ -160,7 +166,7 @@ def run_stage(clip_dir: Path, cfg: dict, tts: str | None = None) -> None:
     else:
         log(f"  จับเวลาคำต่อคำด้วย Whisper ({cfg['voice']['whisper_model']}) ...")
         raw = align.whisper_words(main_wav, cfg["voice"]["whisper_model"], cfg["voice"]["whisper_device"], text)
-        src = {"source": "whisper", "words": raw}
+        src = {"source": "whisper", "text": text, "words": raw}
         save_json(words_file, src)
 
     scene_words, matched = align.align([s["narration"] for s in main_scenes], src["words"], main_dur)
@@ -194,5 +200,8 @@ def run_stage(clip_dir: Path, cfg: dict, tts: str | None = None) -> None:
             for i, (sc, (a, b), ws) in enumerate(zip(scenes, windows, scene_words))
         ],
     }
-    save_json(clip_dir / "timings.json", timings)
+    # rewrite only on change: a new mtime would make the (slow) 3D render look stale
+    tpath = clip_dir / "timings.json"
+    if not tpath.exists() or load_json(tpath) != json.loads(json.dumps(timings)):
+        save_json(tpath, timings)
     log(f"  เสียงยาว {total:.1f} วินาที · คลิปยาว {total + tail:.1f} วินาที")

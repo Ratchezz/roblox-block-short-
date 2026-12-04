@@ -20,6 +20,10 @@ output is newer than their inputs. Exit code 3 = waiting for a human, 1 = error.
    - 5–9 scenes, one or two short spoken sentences each, about 40–55 s in total (14 Thai chars/s).
    - `narration` has **no digits**: write numbers as Thai words; put the figure in `big_number`.
    - Every scene with `big_number` lists `source_ids`.
+   - `narration_en` is the English subtitle line shown under the Thai captions. Translate naturally
+     and keep it short (≤ ~110 chars). Put `,` `.` `?` or `:` exactly where the Thai narration has
+     a space, so the English has as many clauses as the Thai has phrases: each clause then
+     appears while its Thai phrase is spoken. Digits are fine here (it isn't voiced).
    - `action` / `set` / `camera` come only from `config/scene_kit.json`; `serious_stare` is reserved
      for the outro, which `finalize()` appends; do not write the outro scene yourself.
    - `hook_text` is at most ~20 chars and is shown big for the first 3 s.
