@@ -13,6 +13,13 @@ from .titles import load_formulas, usage
 
 REQUIRED_TOP = ["topic", "title", "title_formula", "slug", "hook_text", "description", "scenes", "sources"]
 REQUIRED_SCENE = ["id", "narration", "action", "set", "camera"]
+PLAIN_SETS = {"studio", "city_roundabout", "park", "bedroom"}
+PLAIN_ACTIONS = {"idle", "talk", "point_at_camera", "point_side", "nod", "shake_head", "thinking", "shrug", "look_around"}
+
+
+def plain_scene(sc: dict) -> bool:
+    return (not sc.get("fx") and not sc.get("props")
+            and sc.get("set") in PLAIN_SETS and sc.get("action") in PLAIN_ACTIONS)
 
 
 def check(script: dict, cfg: dict | None = None, kit: dict | None = None) -> tuple[list[str], list[str]]:
@@ -40,6 +47,28 @@ def check(script: dict, cfg: dict | None = None, kit: dict | None = None) -> tup
     for src in script.get("sources", []):
         if not str(src.get("url", "")).startswith("http"):
             errors.append(f"แหล่งอ้างอิง {src.get('id')} ไม่มี URL")
+
+    for sc in script.get("scenes", []):
+        for key in ("fx", "props"):
+            names = sc.get(key, [])
+            if not isinstance(names, list):
+                errors.append(f"ฉาก {sc.get('id')}: {key} ต้องเป็นรายการ")
+                continue
+            for name in names:
+                if not isinstance(name, str) or name not in kit.get(key, {}):
+                    errors.append(f"ฉาก {sc.get('id')}: {key} '{name}' ไม่อยู่ใน config/scene_kit.json")
+
+    plain = [plain_scene(sc) for sc in scenes]
+    start = 0
+    for end, is_plain in enumerate([*plain, False]):
+        if not is_plain:
+            if end - start >= 2:
+                first_id = scenes[start].get("id", start + 1)
+                last_id = scenes[end - 1].get("id", end)
+                warnings.append(f"ภาพไม่สื่อ: ฉาก {first_id}–{last_id} มีแต่พิธีกรยืนพูด")
+            start = end + 1
+    if sum(plain) * 3 > len(scenes):
+        warnings.append(f"ภาพไม่สื่อ: {sum(plain)} จาก {len(scenes)} ฉากมีแต่พิธีกรยืนพูด (เกินหนึ่งในสาม)")
 
     total_chars = 0
     for sc in scenes:

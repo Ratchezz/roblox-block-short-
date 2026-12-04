@@ -3,6 +3,7 @@
 Optional audio, picked up automatically when present:
   assets/music/*.mp3|wav   background music, looped and ducked under the voice
   assets/sfx/pop.mp3|wav   played when a big number pops in
+  assets/sfx/fart*.wav     synced to events in bg/sfx_XX.json
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import re
 import shutil
 import subprocess
 import zlib
+from collections import defaultdict
 from pathlib import Path
 
 from .common import ASSETS_DIR, AUDIO_EXTS, StageError, ffprobe_duration, find_audio, load_json, log, run
@@ -21,6 +23,63 @@ def pick_music(seed: str) -> Path | None:
     if not tracks:
         return None
     return tracks[zlib.crc32(seed.encode("utf-8")) % len(tracks)]
+
+
+def sound_events(clip_dir: Path, script: dict, timings: dict, cfg: dict) -> list[tuple[float, Path, float]]:
+    """Collect available sounds at absolute clip times, with gains relative to voice."""
+    assets = ASSETS_DIR / "sfx"
+    pop = find_audio(assets, "pop")
+    farts = [find_audio(assets, f"fart_{i}") for i in range(1, 5)]
+    crowd = find_audio(assets, "fart_crowd")
+    gain = cfg["audio"].get("fart_volume_db", -8)
+    by_id = {sc["id"]: sc for sc in script["scenes"]}
+    events = []
+    fart_index = 0
+    for scene in timings["scenes"]:
+        sid, start = scene["id"], scene["start"]
+        if pop and by_id.get(sid, {}).get("big_number"):
+            events.append((start + 0.1, pop, 0))
+        sidecar = clip_dir / "bg" / f"sfx_{sid:02d}.json"
+        if not sidecar.is_file():
+            continue
+        for event in sorted(load_json(sidecar), key=lambda event: event["t"]):
+            kind = event["kind"]
+            if kind == "fart":
+                sound = farts[fart_index % len(farts)]
+                fart_index += 1
+            elif kind == "fart_crowd":
+                sound = crowd
+            else:
+                continue
+            if sound:
+                events.append((start + event["t"], sound, gain))
+    return events
+
+
+def mix_sounds(args: list, graph: list[str], cur: str, next_in: int,
+               events: list[tuple[float, Path, float]]) -> str:
+    grouped = defaultdict(list)
+    for at, sound, gain in events:
+        grouped[sound, gain].append(at)
+
+    delayed = []
+    for index, ((sound, gain), times) in enumerate(grouped.items(), next_in):
+        args += ["-i", str(sound)]
+        labels = [f"sfx{index}_{i}" for i in range(len(times))]
+        source = f"[{index}:a]aresample=48000,volume={gain}dB"
+        if len(labels) > 1:
+            source += f",asplit={len(labels)}"
+        graph.append(source + "".join(f"[{label}]" for label in labels))
+        for label, at in zip(labels, times):
+            graph.append(f"[{label}]adelay={round(at * 1000)}:all=1[{label}d]")
+            delayed.append(f"[{label}d]")
+    if not delayed:
+        return cur
+    inputs = f"[{cur}]" + "".join(delayed)
+    # Leave true-peak headroom for loudnorm when the effects overlap the voice.
+    graph.append(f"{inputs}amix=inputs={len(delayed) + 1}:duration=first:normalize=0,"
+                 "aresample=192000,alimiter=limit=0.55:attack=3:release=30:level=0:latency=1[withsfx]")
+    return "withsfx"
 
 
 def loudnorm_filter(args: list, audio_graph: list[str], cur: str, total: float, clip_dir: Path, lufs: float) -> str:
@@ -72,13 +131,6 @@ def run_stage(clip_dir: Path, cfg: dict) -> Path:
         args += ["-stream_loop", "-1", "-i", str(music)]
         mi, next_in = next_in, next_in + 1
 
-    pops = [st["start"] + 0.1 for st, sc in zip(timings["scenes"], script["scenes"]) if sc.get("big_number")]
-    sfx = find_audio(ASSETS_DIR / "sfx", "pop")
-    si = None
-    if sfx and pops:
-        args += ["-i", str(sfx)]
-        si = next_in
-
     video = (
         "".join(f"[{i}:v]" for i in range(len(bg)))
         + f"concat=n={len(bg)}:v=1:a=0,scale={W}:{H}:flags=lanczos,setsar=1,fps={fps},"
@@ -95,14 +147,7 @@ def run_stage(clip_dir: Path, cfg: dict) -> Path:
             "[vmain][duck]amix=inputs=2:duration=first:normalize=0[withmus]",
         ]
         cur = "withmus"
-    if si is not None:
-        labels = [f"p{k}" for k in range(len(pops))]
-        graph.append(f"[{si}:a]aresample=48000,asplit={len(pops)}" + "".join(f"[{l}]" for l in labels))
-        for l, t in zip(labels, pops):
-            ms = int(t * 1000)
-            graph.append(f"[{l}]adelay={ms}|{ms}[{l}d]")
-        graph.append(f"[{cur}]" + "".join(f"[{l}d]" for l in labels) + f"amix=inputs={len(pops) + 1}:duration=first:normalize=0[withsfx]")
-        cur = "withsfx"
+    cur = mix_sounds(args, graph, cur, next_in, sound_events(clip_dir, script, timings, cfg))
     norm = loudnorm_filter(args, graph, cur, total, clip_dir, cfg["audio"]["loudness_lufs"])
     graph.append(f"[{cur}]{norm},aresample=48000[a]")
 

@@ -24,8 +24,9 @@ output is newer than their inputs. Exit code 3 = waiting for a human, 1 = error.
      and keep it short (≤ ~110 chars). Put `,` `.` `?` or `:` exactly where the Thai narration has
      a space, so the English has as many clauses as the Thai has phrases: each clause then
      appears while its Thai phrase is spoken. Digits are fine here (it isn't voiced).
-   - `action` / `set` / `camera` come only from `config/scene_kit.json`; `serious_stare` is reserved
-     for the outro, which `finalize()` appends; do not write the outro scene yourself.
+   - Choose `action`, `set`, `camera`, `fx` and `props` from `config/scene_kit.json` to show what
+     the narration describes (rule 16). Use empty arrays for unused `fx` and `props`.
+     `finalize()` appends the outro with the reserved `serious_stare` action.
    - `hook_text` is at most ~20 chars and is shown big for the first 3 s.
 4. **Lint, then run:** `python -m pipeline.lint <script.json>`, then `python run.py --clip <folder>`.
    It stops at the voice stage (exit 3) and writes `voice_script.txt`.
@@ -62,11 +63,11 @@ gradients (false, fast, for testing). Blender is found via `BLENDER_PATH` in `.e
   - `procedural`: our original box-built host. Used automatically, with a warning, when the rig
     file is missing, so a fresh clone still renders.
   - Both share bone names (`hips chest head upper_arm/forearm/hand thigh/shin/foot .L/.R`, eyes,
-    brows, `mouth_ctrl`), so the 16 actions, NLA layering and root motion are the same code.
+    brows, `mouth_ctrl`), so the actions, NLA layering and root motion use the same code.
     Body-specific numbers (joint heights, chin/face targets, how far `point_at_camera` crosses)
     live in the profile `P` at the top of the character section of `build_host.py`.
-- `blender/build_host.py` builds `blender/host_<kind>.blend` (git-ignored) with the host, the 16
-  actions named in `scene_kit.json`, the 4 sets and the 4 vertical cameras. `s03_visuals` picks the
+- `blender/build_host.py` builds `blender/host_<kind>.blend` (git-ignored) with the host, the
+  actions, sets and vertical cameras named in `scene_kit.json`. `s03_visuals` picks the
   kind and rebuilds it when `build_host.py`, `rig_util.py`, `channel.json`, `scene_kit.json` or the
   rig file is newer. Manual build:
   `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P blender/build_host.py -- --host r15`.
@@ -76,8 +77,9 @@ gradients (false, fast, for testing). Blender is found via `BLENDER_PATH` in `.e
   scene: use it to check framing before a long render.
 - Speed (EEVEE, T1000): ~0.8 s/frame at 1080×1920 (≈ 20 min for a 50 s clip), ~0.22 s/frame with
   `--draft`. Run full renders in the background.
-- Layout contract with the captions: every camera frames the face inside 0.28–0.58 of the frame
-  height. The big number sits at `big_number_y_with_host` (0.17), captions at `captions.y` (0.64).
+- On close-up, medium, wide and three-quarter shots, frame the face within 0.28–0.58 of the frame
+  height. Aerial shots, space and the final faint pose can use different framing. The big number
+  sits at 0.17, Thai captions at 0.64, and English captions in the 0.66–0.77 band.
   The R15 head is smaller than the procedural one, so `CAM_DIST_SCALE` pulls close_up/medium in.
   If you touch `CAMS` or the profile in `build_host.py`, re-check with `--stills`.
 - New action: add it to `scene_kit.json` and to `actions_spec()` in `build_host.py` with the same
@@ -87,6 +89,16 @@ gradients (false, fast, for testing). Blender is found via `BLENDER_PATH` in `.e
   `MrXen0_R15RIGUI_v1.0.py`; don't install the Wiggle add-on it mentions. Never commit the rig or any
   .blend built from it (the repo is public; `assets/rig/*.blend` and `blender/*.blend` are ignored).
   Never use someone else's avatar, Toolbox models or Mixamo assets.
+
+### Visual kit
+
+Show the subject of each line in the shot, with at most two consecutive presenter-only scenes.
+Use `space` for Earth and its atmosphere, `lab` for experiments, and `crowd_field` with `aerial`
+for a crowd. `three_quarter` shows the face and the gas jet in the same full-body frame. Choose
+`fx` such as `stink_lines` or `n2_molecules` and `props` such as `bean_can` or `gas_bag` when
+they depict the narration. The fart actions spawn gas puffs automatically. Animation renders
+write `bg/sfx_XX.json` with scene-relative sound events. The assembler aligns them to
+`timings.json` and mixes the synthetic sounds from `assets/sfx/` before loudness normalization.
 
 ## Gotchas (already fixed, don't reintroduce)
 

@@ -6,7 +6,7 @@ render.use_3d = true  → Blender renders the host in its set, per scene (blende
                         blender/host_<kind>.blend is rebuilt by blender/build_host.py whenever the
                         build scripts, the config or the rig file change.
 render.use_3d = false → animated two-color gradient per scene (ffmpeg only, fast fallback)
-The rest of the pipeline only needs bg/scene_XX.mp4, so nothing else changes.
+Blender also writes bg/sfx_XX.json for the audio mix.
 """
 from __future__ import annotations
 
@@ -134,6 +134,8 @@ def run_stage(clip_dir: Path, cfg: dict, draft: bool = False) -> None:
     bg = clip_dir / "bg"
     bg.mkdir(exist_ok=True)
     for old in bg.glob("scene_*.mp4"):
+        old.unlink()
+    for old in bg.glob("sfx_*.json"):
         old.unlink()
 
     if cfg["render"].get("use_3d"):

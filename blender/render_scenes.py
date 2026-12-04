@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import rig_util as ru  # noqa: E402
+import story_visuals as story  # noqa: E402
 
 CFG = json.loads((ROOT / "config" / "channel.json").read_text(encoding="utf-8"))
 KIT = json.loads((ROOT / "config" / "scene_kit.json").read_text(encoding="utf-8"))
@@ -36,8 +37,10 @@ FPS = CFG["video"]["fps"]
 SC = bpy.context.scene
 RIG = bpy.data.objects["HostRig"]
 MOUTH = bpy.data.objects["Host_Mouth"]
-CAM_BASE = {o.name: o.location.copy() for o in bpy.data.objects if o.type == "CAMERA"}
+CAM_BASE = {o.name: (o.location.copy(), o.rotation_euler.copy(), o.data.shift_y, o.data.lens)
+            for o in bpy.data.objects if o.type == "CAMERA"}
 LOCOMOTION = {"walk": 1.35, "run": 2.7}  # m/s
+STORY_LOOPS = {"fart_loop", "eat", "float"}
 
 
 def log(msg: str) -> None:
@@ -60,18 +63,34 @@ def apply_set(name: str) -> None:
     SC.world = bpy.data.worlds[f"W_{name}"]
 
 
-def apply_camera(name: str, n: int, sid: int, strong: bool = False) -> None:
+def apply_camera(name: str, n: int, sid: int, set_name: str, action: str, props: set[str], strong: bool = False) -> None:
     cam = bpy.data.objects.get(f"CAM_{name}") or bpy.data.objects["CAM_medium"]
     for o in bpy.data.objects:
         if o.type == "CAMERA":
             o.animation_data_clear()
-            o.location = CAM_BASE[o.name]
+            o.location, o.rotation_euler, o.data.shift_y, o.data.lens = CAM_BASE[o.name]
     SC.camera = cam
+    dist = cam["dist"]
+    if name == "aerial" and set_name == "crowd_field":
+        cam.location = (0, -11.7, 16.7)
+        target = Vector((0, 6.5, 0.60))
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.data.shift_y, cam.data.lens, dist = -0.103, 34, (target - cam.location).length
+    elif set_name == "space" and name == "wide":
+        cam.location = (0, -5.85, 2.40)
+        cam.rotation_euler = (Vector((0.08, 0, 1.67)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.data.shift_y = -0.04
+    elif name == "medium" and "gas_bag" in props:
+        orientation = cam.rotation_euler.to_matrix()
+        cam.location += orientation @ Vector((-0.23, 0, 0.98))
+        cam.data.shift_y = -0.12
+    elif name == "wide" and action == "faint":
+        cam.data.shift_y -= 0.045
     bpy.context.view_layer.update()
-    base = CAM_BASE[cam.name]
+    base = cam.location.copy()
     m = cam.matrix_world.to_3x3()
     fwd, right = m @ Vector((0, 0, -1)), m @ Vector((1, 0, 0))
-    push = cam["dist"] * (0.10 if strong else 0.05)
+    push = dist * (0.10 if strong else 0.035 if set_name == "crowd_field" else 0.05)
     side = 0.04 * (1 if sid % 2 else -1)
     cam.location = base - right * side
     cam.keyframe_insert("location", frame=1)
@@ -139,13 +158,18 @@ def build_body(action: str, n: int, sid: int) -> dict:
         info.update(enter_frames=enter, distance=round(dist, 2))
         return info
 
-    start = 2
+    start = 1 if kind == "hold" or action in STORY_LOOPS else 2
     s1 = t1.strips.new(action, start, act)
     _slot(s1, act)
     s1.use_auto_blend = False
     s1.extrapolation = "NOTHING"
     natural = int(act["length"])
-    if kind == "pose":
+    if action in STORY_LOOPS:
+        s1.repeat = max(1, math.ceil((n - 1) / natural))
+    elif kind == "hold":
+        s1.scale = max(0.05, min(1.0, (n - 1) / (natural - 1)))
+        s1.extrapolation = "HOLD_FORWARD"
+    elif kind == "pose":
         if action == "serious_stare":
             end = n + 4
             s1.blend_in = 3
@@ -157,7 +181,7 @@ def build_body(action: str, n: int, sid: int) -> dict:
         s1.action_frame_end = end
     else:
         s1.blend_in, s1.blend_out = 2, 4
-    info.update(kind=kind, strip=[round(s1.frame_start), round(s1.frame_end)])
+    info.update(kind=kind, strip=[round(s1.frame_start), round(s1.frame_end)], strip_scale=s1.scale)
     return info
 
 
@@ -197,15 +221,31 @@ def build_mouth(words: list[dict], t0: float, sid: int) -> int:
 
 
 # ------------------------------------------------------------------ main
+def scene_options(sc, key):
+    valid = set()
+    for name in sc.get(key) or []:
+        if isinstance(name, str) and name in KIT.get(key, {}):
+            valid.add(name)
+        else:
+            log(f"[3d] warning: scene {sc['id']} ignores unknown {key} {name!r}")
+    return valid
+
+
 def setup_scene(sc: dict, t: dict, n: int, outro: bool = False) -> dict:
     action = sc.get("action") if sc.get("action") in KIT["actions"] else "talk"
     set_name = sc.get("set") if sc.get("set") in KIT["sets"] else "studio"
     camera = sc.get("camera") if sc.get("camera") in KIT["cameras"] else "medium"
+    fx, props = scene_options(sc, "fx"), scene_options(sc, "props")
+    if action == "eat":
+        props.add("bean_can")
     apply_set(set_name)
-    apply_camera(camera, n, int(sc["id"]), strong=outro or action == "serious_stare")
-    info = build_body(action, n, int(sc["id"]))
-    info["mouth_keys"] = build_mouth(t.get("words", []), t["start"], int(sc["id"]))
-    info.update(set=set_name, camera=camera, frames=n)
+    sid = int(sc["id"])
+    apply_camera(camera, n, sid, set_name, action, props, strong=outro or action == "serious_stare")
+    info = build_body(action, n, sid)
+    info["mouth_keys"] = build_mouth(t.get("words", []), t["start"], sid)
+    puffs = story.puff_frames(action, info.get("strip", [1])[0], info.get("strip_scale", 1), n, fx)
+    events = story.apply(SC, RIG, action, set_name, camera, fx, props, puffs, n, sid)
+    info.update(set=set_name, camera=camera, frames=n, fx=sorted(fx), props=sorted(props), events=events)
     SC.frame_start, SC.frame_end = 1, n
     return info
 
@@ -244,7 +284,14 @@ def main() -> None:
         info = setup_scene(sc, t, n, outro=bool(sc.get("is_outro")))
         t1 = time.time()
         if args.stills:
-            SC.frame_set(max(1, round(0.6 * n)))
+            puffs = [event["t"] for event in info["events"] if event["kind"] == "fart"]
+            sample = round(0.6 * n)
+            if puffs:
+                delay = 0.70 if info["set"] == "crowd_field" else 0.53
+                sample = 1 + round((puffs[0] + delay) * FPS)
+            elif info["action"] == "eat":
+                sample = 28
+            SC.frame_set(max(1, min(n, sample)))
             SC.render.filepath = str(out / f"still_{sid:02d}.png")
             bpy.ops.render.render(write_still=True)
             rendered = 1
@@ -258,6 +305,7 @@ def main() -> None:
             rendered = len(list(fdir.glob("f_*.png")))
             if rendered != n:
                 raise SystemExit(f"scene {sid}: rendered {rendered} frames, expected {n}")
+            (out / f"sfx_{sid:02d}.json").write_text(json.dumps(info["events"], indent=2) + "\n", encoding="utf-8")
         dt = time.time() - t1
         total_frames += rendered
         info.update(seconds=round(dt, 1), s_per_frame=round(dt / max(1, rendered), 3))

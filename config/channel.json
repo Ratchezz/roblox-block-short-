@@ -86,6 +86,7 @@
 
   "audio": {
     "music_volume_db": -20,
+    "fart_volume_db": -8,
     "loudness_lufs": -14
   },
 

@@ -769,6 +769,78 @@ def blink_keys(frames):
     return keys
 
 
+def story_actions():
+    # The pulse marker is relative to the first frame of the action strip.
+    brace = M(R(chest=(17, 0, 0), head=(-10, 0, 0), thigh_L=(-24, 0, 0), thigh_R=(-24, 0, 0),
+                shin_L=(37, 0, 0), shin_R=(37, 0, 0), foot_L=(-13, 0, 0), foot_R=(-13, 0, 0)),
+              both("upper_arm", (19, -17, 0)), both("forearm", (-21, 0, 0)),
+              L(hips=(0, 0.11, -0.048)), face(-0.6, brows=(-0.025, 29), eyes=(1, 0.21, 1)))
+    jolt = M(R(chest=(25, 0, 0), head=(-19, 0, 0), thigh_L=(-9, 0, 0), thigh_R=(-13, 0, 0),
+               shin_L=(14, 0, 0), shin_R=(14, 0, 0)),
+             both("upper_arm", (30, -23, 0)), L(hips=(0, 0.13, 0.09)),
+             face(-0.4, 0.18, brows=(-0.03, 22), eyes=(1, 0.12, 1)))
+    relief = M(NEU, R(chest=(-6, 0, 0), head=(-5, 0, 0)), both("upper_arm", (-4, -12, 0)),
+               face(0.92, brows=(0.013, -8), eyes=(1, 0.14, 1)))
+    fart = dict(kind="hold", keys=[(1, NEU), (11, brace), (17, brace), (19, jolt),
+                                   (26, relief), (35, M(relief, face(0.86, eyes=(1, 0.91, 1))))],
+                fart_frames=[18])
+    fart_loop = dict(kind="loop", length=round(0.8 * FPS), fart_frames=[9],
+                     keys=[(1, NEU), (7, brace), (10, jolt), (16, relief),
+                           (21, M(NEU, face(0.65, eyes=(1, 1, 1))))])
+
+    hold_can = reach("L", (0.44, -0.34, 1.14), pole=(0.8, 0.32, -0.5))
+    dip = reach("R", (0.08, -0.42, 1.12), shoulder=(-0.09, -0.02, 0))
+    spoon = reach("R", (-0.16, P["face_y"] - 0.24, P["mouth_z"] - 0.07),
+                  pole=(0.72, 0.23, -0.73), shoulder=(-0.06, -0.1, 0.045))
+    lower = reach("R", (-0.42, -0.27, 0.99))
+    eat = dict(kind="loop", length=55, keys=[
+        (1, M(NEU, hold_can, lower, face(0.35))),
+        (12, M(dip, R(head=(12, 0, 8)))), (17, dip),
+        (28, M(spoon, R(head=(0, 0, -8)), face(0.4, 0.78, eyes=(1, 0.84, 1)))),
+        (32, M(lower, face(0.7, 0.05))), (38, face(0.57, 0.43)),
+        (43, face(0.81, 0.04)), (48, face(0.61, 0.32)), (52, face(0.65, 0))])
+
+    def fan(x, tilt):
+        return M(reach("R", (x, P["face_y"] - 0.23, P["mouth_z"] - 0.20),
+                       pole=(0.7, 0.5, -0.75), shoulder=(-0.065, -0.06, 0.025)),
+                 R(head=(-8, -5, tilt), chest=(-10, 0, 0)),
+                 face(-0.85, 0.14, brows=(-0.02, 23), eyes=(1, 0.46, 1)))
+
+    inhale = M(R(hips=(4, 0, 0), chest=(15, 0, 0), head=(-22, 0, 0)),
+               L(chest=(0, 0, 0.05)), both("upper_arm", (-17, -23, 0)),
+               face(0, 0.77, brows=(0.021, 2), eyes=(1, 0.31, 1)))
+    sniff = dict(kind="hold", keys=[(1, NEU), (17, inhale), (31, inhale),
+                                    (48, fan(-0.53, -10)), (56, fan(-0.22, -14)),
+                                    (64, fan(-0.57, -8)), (72, fan(-0.25, -13)),
+                                    (80, fan(-0.56, -8)), (90, M(NEU, R(head=(-7, 0, -16)),
+                                                               face(-0.74, brows=(-0.023, 23))))])
+
+    woozy = face(-0.38, 0.44, brows=(0.024, -24), eyes=(1, 0.59, 1))
+    limp = M(R(root=(0, 88, 0), hips=(0, 1, 0), chest=(0, 1, 0), head=(8, -4, 0)),
+             L(root=(-0.91, 0, 0.52)), both("upper_arm", (9, -5, 0)), both("forearm", (-20, 0, 0)),
+             face(-0.12, 0, brows=(-0.009, 0), eyes=(0.92, 0.1, 0.92)))
+    faint = dict(kind="hold", keys=[(1, M(NEU, woozy)),
+        (9, M(R(hips=(0, -9, 0), head=(-6, 17, -10)), woozy)),
+        (18, M(R(hips=(0, 9, 0), head=(6, -16, 8)), both("upper_arm", (-5, -24, 0)), woozy)),
+        (27, M(R(hips=(0, -10, 0), head=(3, 13, -8)), woozy)),
+        (34, M(R(root=(0, 21, 0), hips=(0, 6, 0), head=(0, 7, -4)), L(root=(-0.29, 0, 0.08)), woozy)),
+        (40, M(R(root=(0, 57, 0), hips=(0, 4, 0)), L(root=(-0.75, 0, 0.34)),
+               both("upper_arm", (-15, -9, 0)), woozy)), (46, limp),
+        (50, M(limp, L(root=(-0.91, 0, 0.57)))), (57, limp)])
+
+    float_keys = []
+    for frame, turn, tilt, bob in ((1, -21, -13, 0.04), (38, -8, 12, 0.27),
+                                   (76, 18, 18, 0.48), (116, 24, -6, 0.32), (149, -2, -21, 0.13)):
+        float_keys.append((frame, M(R(root=(5, tilt, turn), head=(-6, tilt / 3, -turn / 3),
+                                      thigh_L=(-20, -8, -6), thigh_R=(14, 10, 4),
+                                      shin_L=(30, 0, 0), shin_R=(20 + tilt / 2, 0, 0),
+                                      upper_arm_L=(-32, -51, 0), upper_arm_R=(-25, 43, -10),
+                                      forearm_L=(-36, 0, 0), forearm_R=(-29, 0, 0)),
+                                    L(root=(-0.20 + turn / 125, 0, bob)))))
+    return {"fart": fart, "fart_loop": fart_loop, "eat": eat, "sniff": sniff, "faint": faint,
+            "float": dict(kind="loop", length=177, keys=float_keys)}
+
+
 def actions_spec():
     A = {}
     pc = P["point_cross"]
@@ -951,6 +1023,7 @@ def actions_spec():
                                chest=(14, 0, 7 * sgn), head=(-10, 0, -5 * sgn)),
                              both("forearm", (-88, 0, 0)), L(hips=(0, 0, -0.02)))))
     A["run"] = dict(kind="loop", length=20, keys=run)
+    A.update(story_actions())
     missing = set(KIT["actions"]) - set(A)
     assert not missing, f"actions missing from build_host.py: {missing}"
     return A
@@ -1034,6 +1107,8 @@ def write_action(rig, name, spec):
     act["length"] = int(frames[-1] - (1 if loop else 0)) if loop else int(frames[-1])
     act["hold"] = int(spec.get("hold", frames[-1]))
     act["max_hold"] = int(spec.get("max_hold", 0))
+    if "fart_frames" in spec:
+        act["fart_frames"] = spec["fart_frames"]
     if spec["kind"] == "pose":  # moving hold: tiny noise on body rotations so held poses never freeze
         rnd = random.Random(name)
         for fc in w.cb.fcurves:
@@ -1047,8 +1122,8 @@ def write_action(rig, name, spec):
 
 
 # ------------------------------------------------------------------ sets
-def char_lights(c, key=500, fill=180, rim=450, key_col="#FFF4E6", rim_col="#FFFFFF"):
-    light("KeyLight", "AREA", (-2.6, -3.6, 3.0), (0, 0, 1.5), key, key_col, 1.5, c, shadow=True)
+def char_lights(c, key=500, fill=180, rim=450, key_col="#FFF4E6", rim_col="#FFFFFF", key_shadow=True):
+    light("KeyLight", "AREA", (-2.6, -3.6, 3.0), (0, 0, 1.5), key, key_col, 1.5, c, shadow=key_shadow)
     light("FillLight", "AREA", (3.2, -2.8, 2.2), (0, 0, 1.3), fill, "#E6F0FF", 3.0, c)
     light("RimLight", "AREA", (1.2, 2.6, 3.6), (0, 0, 1.6), rim, rim_col, 2.0, c)
 
@@ -1228,6 +1303,219 @@ def build_bedroom():
     return c, world("W_bedroom", "#FFE8CC", strength=0.3)
 
 
+def tube(name, points, radius, material, collection):
+    data = bpy.data.curves.new(name, "CURVE")
+    data.dimensions = "3D"
+    data.resolution_u = 8
+    data.bevel_depth = radius
+    data.bevel_resolution = 2
+    spline = data.splines.new("BEZIER")
+    spline.bezier_points.add(len(points) - 1)
+    for point, position in zip(spline.bezier_points, points):
+        point.co = position
+        point.handle_left_type = point.handle_right_type = "AUTO"
+    data.materials.append(material)
+    ob = bpy.data.objects.new(name, data)
+    collection.objects.link(ob)
+    return ob
+
+
+def translucent(name, color, alpha, *, rough=0.36, emit=0.0):
+    material = mat(name, color, rough=rough, emit=emit)
+    nodes = material.node_tree.nodes
+    shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+    fade = nodes.new("ShaderNodeObjectInfo")
+    multiply = nodes.new("ShaderNodeMath")
+    multiply.operation = "MULTIPLY"
+    multiply.inputs[1].default_value = alpha
+    material.node_tree.links.new(fade.outputs["Alpha"], multiply.inputs[0])
+    material.node_tree.links.new(multiply.outputs[0], shader.inputs["Alpha"])
+    material.surface_render_method = "DITHERED"
+    return material
+
+
+def build_lab():
+    c = coll("SET_lab")
+    box("Lab floor", (30, 24, 0.28), (0, 0, -0.14), "#A3BFC9", c, 0)
+    stud_field("Lab floor studs", -8, 8, -4, 7, 0, "#9DBEC7", c, 0.58)
+    box("Lab back wall", (19, 0.22, 9), (0, 4.8, 3.7), "#C3DBE2", c, 0)
+    box("Lab backsplash", (19, 0.11, 1.36), (0, 4.65, 1.56), "#A7CBD2", c, 0.04)
+    for x in (-3.45, 3.1):
+        box("Lab bench feet", (2.18, 0.64, 0.16), (x, 3.28, 0.10), "#648595", c)
+        box("Lab drawers", (2.33, 0.69, 0.74), (x, 3.28, 0.55), "#69AEB6", c)
+        box("Lab worktop", (2.61, 0.96, 0.12), (x, 3.28, 1.0), "#F1F7F7", c, 0.035)
+        for level in (0.40, 0.71):
+            box("Drawer grip", (0.54, 0.06, 0.05), (x, 2.91, level), "#E9FCFA", c)
+    glass = translucent("Lab clear glass", "#D6F8FC", 0.36, rough=0.20)
+    for x, y, h, r, pigment in ((-3.23, 3.11, 0.54, 0.20, "#F6A531"), (-2.57, 3.44, 0.42, 0.19, "#457FE5"),
+                                  (2.39, 3.22, 0.55, 0.25, "#39BB91"), (3.72, 3.25, 0.38, 0.16, "#E877A9"),
+                                  (2.96, 3.49, 0.40, 0.13, "#7467D8")):
+        flask = r > 0.19
+        lower, upper = r, r * (0.52 if flask else 1)
+        cyl("Reagent", lower * 0.87, h * 0.57, (x, y, 1.06 + h * 0.285), pigment, c, 20,
+            r2=upper * 0.91, emit=0.18)
+        shell = bmesh.new()
+        bmesh.ops.create_cone(shell, cap_ends=False, cap_tris=False, segments=24, radius1=lower,
+                              radius2=upper, depth=h, matrix=Matrix.Translation((x, y, 1.06 + h / 2)))
+        mesh_obj("Glass vessel", shell, c, glass, smooth=True)
+        cyl("Glass rim", upper * 1.07, 0.036, (x, y, 1.06 + h), "#ADE1EB", c, 24, emit=0.10)
+    box("Whiteboard frame", (2.8, 0.10, 1.52), (0.65, 4.47, 2.84), "#638C9D", c, 0.045)
+    box("Whiteboard", (2.67, 0.09, 1.39), (0.65, 4.40, 2.84), "#F6FCFA", c, 0.03)
+    for coords, shade in ((((-0.44, 2.33), (-0.44, 3.24)), "#355573"),
+                          (((-0.44, 2.33), (1.79, 2.33)), "#355573"),
+                          (((-0.35, 2.50), (0.11, 2.58), (0.55, 2.73), (1.08, 2.78), (1.63, 3.27)), "#10A793")):
+        tube("Marker trace", [(x, 4.34, z) for x, z in coords], 0.016, mat("Marker " + shade, shade), c)
+    text("Whiteboard notation", "mL", 0.18, (1.68, 4.32, 2.52), "#355573", c, 0.003)
+    char_lights(c, 315, 105, 270, rim_col="#B5E6FF")
+    light("Lab ceiling panel", "AREA", (0, 2.9, 5.0), (0, 2.9, 0), 320, "#E9FFF9", 4.0, c)
+    return c, world("W_lab", "#B8D5E1", strength=0.6)
+
+
+def on_globe(lon, lat, radius):
+    lon, lat = math.radians(lon), math.radians(lat)
+    return Vector((math.sin(lon) * math.cos(lat), -math.cos(lon) * math.cos(lat), math.sin(lat))) * radius
+
+
+def inside_coast(x, y, polygon):
+    return sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
+               for a, b in zip(polygon, (*polygon[1:], polygon[0]))) % 2
+
+
+def earth_tiles(collection, center, radius):
+    coasts = (
+        ((-166, 65), (-130, 71), (-83, 74), (-59, 61), (-58, 47), (-81, 25), (-90, 18), (-79, 8),
+         (-87, 10), (-106, 23), (-123, 46), (-137, 59), (-158, 58)),
+        ((-81, 10), (-64, 13), (-44, 1), (-34, -8), (-47, -27), (-64, -54), (-74, -43), (-76, -17)),
+        ((-68, 60), (-56, 82), (-22, 81), (-20, 67), (-45, 58)),
+        ((-12, 36), (-10, 56), (10, 57), (19, 72), (65, 77), (126, 74), (169, 68), (151, 45),
+         (133, 36), (112, 18), (107, 3), (95, 10), (83, 24), (76, 8), (62, 26), (34, 31), (24, 40)),
+        ((-17, 31), (1, 37), (32, 30), (51, 11), (38, -13), (18, -35), (10, -24), (8, -6), (-15, 10)),
+        ((111, -20), (130, -12), (146, -16), (155, -31), (144, -43), (122, -37), (112, -28)),
+    )
+    colors = ["#59B86A", "#77C76B", "#389A70", "#A4CB69", "#E8FAF7"]
+    rnd = random.Random(92)
+    patches = [[] for _ in colors]
+    for lat in range(-82, 84, 4):
+        for lon in range(-178, 180, 4):
+            if abs(lat) > 73:
+                shade = 4
+            elif any(inside_coast(lon, lat, polygon) for polygon in coasts):
+                shade = rnd.randrange(4) if rnd.random() < 0.36 else 0
+            else:
+                continue
+            patches[shade].append([on_globe(lon + x, lat + y, radius + 0.026) + center
+                                   for x, y in ((-2.01, -2.01), (2.01, -2.01), (2.01, 2.01), (-2.01, 2.01))])
+    for color, faces in zip(colors, patches):
+        bm = bmesh.new()
+        for vertices in faces:
+            bm.faces.new([bm.verts.new(co) for co in vertices])
+        mesh_obj("Earth continent tiles", bm, collection, mat("Continents " + color, color, rough=0.89, emit=0.13))
+
+
+def build_space():
+    c = coll("SET_space")
+    center = Vector((0.43, 7.9, 4.08))
+    radius = 2.59
+    mesh_obj("Earth ocean", bm_sphere((radius,) * 3, center, 64, 40), c,
+             mat("Earth ocean", "#2289DF", rough=0.61, emit=0.19), smooth=True)
+    earth_tiles(c, center, radius)
+    clouds = mat("Globe clouds", "#ECFEFF", rough=0.83, emit=0.45)
+    for i, (lon, lat, width) in enumerate(((-66, 38, 0.35), (-28, -22, 0.32), (5, 52, 0.40),
+                                          (46, -13, 0.30), (68, 26, 0.25), (-7, -53, 0.27))):
+        for j, (step, lift, ratio) in enumerate(((-0.8, 0, 0.8), (0, 0.04, 1), (0.9, -0.02, 0.7))):
+            spot = center + on_globe(lon + step * 6, lat, radius + 0.046) + Vector((0, 0, lift))
+            mesh_obj(f"Earth cloud {i}.{j}", bm_sphere((width * ratio, 0.085, 0.088), spot), c, clouds, smooth=True)
+
+    atmosphere = bpy.data.materials.new("Earth atmosphere")
+    atmosphere.use_nodes = True
+    atmosphere.surface_render_method = "DITHERED"
+    nt = atmosphere.node_tree
+    nt.nodes.clear()
+    emission = nt.nodes.new("ShaderNodeEmission")
+    emission.inputs[0].default_value = col("#69D5FF")
+    emission.inputs[1].default_value = 1.8
+    fresnel = nt.nodes.new("ShaderNodeFresnel")
+    fresnel.inputs[0].default_value = 1.18
+    fade = nt.nodes.new("ShaderNodeMath")
+    fade.operation = "MULTIPLY"
+    fade.name = "Atmosphere fade"
+    fade.inputs[1].default_value = 0.85
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fresnel.outputs[0], fade.inputs[0])
+    nt.links.new(fade.outputs[0], mix.inputs[0])
+    nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+    nt.links.new(emission.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    mesh_obj("Atmosphere shell", bm_sphere((radius + 0.14,) * 3, center, 64, 40), c, atmosphere, smooth=True)
+
+    rnd = random.Random(92)
+    for shade, count, size in (("#9FBCE8", 280, 0.037), ("#FFFFFF", 85, 0.065), ("#F9DFA6", 36, 0.08)):
+        bm = bmesh.new()
+        for _ in range(count):
+            x, y, z = rnd.uniform(-20, 20), rnd.uniform(29, 33), rnd.uniform(-15, 27)
+            s = size * rnd.uniform(0.45, 1.35)
+            bm.faces.new([bm.verts.new((x + dx * s, y, z + dz * s))
+                          for dx, dz in ((0, 1), (-1, 0), (0, -1), (1, 0))])
+        mesh_obj("Starlight", bm, c, mat("Stars " + shade, shade, emit=2.7))
+    light("Sun_space", "SUN", (-4, -6, 10), (0, 0, 1), 2.55, "#FFF4DC", collection=c, angle=3)
+    char_lights(c, 220, 115, 330, rim_col="#9DCCFF")
+    return c, world("W_space", "#080D28", strength=0.48)
+
+
+def crowd_mesh(shirt, pants, i):
+    # One mesh per palette entry. Each clone shares it and only animates its transform.
+    mats = [mat("Crowd skin", "#F9C983"), mat("Crowd shirt " + shirt, shirt), mat("Crowd pants " + pants, pants),
+            mat("Crowd cap", "#D86A46"), mat("Crowd eyes", "#382A32")]
+    bm = bmesh.new()
+    parts = [((0.64, 0.41, 0.52), (0, 0, 1.12), 1), ((0.55, 0.48, 0.48), (0, 0, 1.66), 0),
+             ((0.60, 0.53, 0.15), (0, 0.006, 1.94), 3), ((0.44, 0.26, 0.07), (0, -0.30, 1.89), 3)]
+    for sign in (-1, 1):
+        parts.extend([((0.25, 0.29, 0.27), (sign * 0.44, 0, 1.22), 1),
+                      ((0.23, 0.26, 0.32), (sign * 0.46, 0, 0.94), 0),
+                      ((0.29, 0.36, 0.62), (sign * 0.16, 0.01, 0.48), 2),
+                      ((0.30, 0.47, 0.18), (sign * 0.16, -0.052, 0.09), 3),
+                      ((0.065, 0.034, 0.076), (sign * 0.115, -0.24, 1.70), 4)])
+    for size, at, slot in parts:
+        made = bmesh.ops.create_cube(bm, size=1)
+        for v in made["verts"]:
+            v.co = Vector(tuple(v.co[axis] * size[axis] + at[axis] for axis in range(3)))
+        for f in {f for v in made["verts"] for f in v.link_faces}:
+            f.material_index = slot
+    mesh = bpy.data.meshes.new(f"Crowd palette {i}")
+    bm.to_mesh(mesh)
+    bm.free()
+    for material in mats:
+        mesh.materials.append(material)
+    return mesh
+
+
+def build_crowd():
+    c = coll("SET_crowd_field")
+    people = coll("Crowd people")
+    bpy.context.scene.collection.children.unlink(people)
+    c.children.link(people)
+    box("Crowd plain", (245, 260, 0.36), (0, 70, -0.18), "#9ABD69", c, 0, rough=0.93)
+    stud_field("Crowd studs", -32, 32, -8, 48, 0, "#9DBF70", c, 0.87, r=0.17, h=0.054, rough=0.84)
+    palette = [("#E78C5B", "#4E6287"), ("#559BC3", "#344165"), ("#E0C653", "#5B649A"),
+               ("#9866BA", "#556575"), ("#4DB4A2", "#65719B"), ("#DD7698", "#555F85")]
+    meshes = [crowd_mesh(*pair, i) for i, pair in enumerate(palette)]
+    rng = random.Random(494)
+    for row in range(-2, 24):
+        for column in range(-10, 11):
+            if row < 0 and abs(column) <= 2:
+                continue  # leave a clear aisle around the presenter
+            clone = bpy.data.objects.new(f"Crowd {row:02d}.{column + 10:02d}", rng.choice(meshes))
+            clone.location = (column * 1.35 + 0.45 * (row % 2) + rng.uniform(-0.16, 0.16),
+                              2.0 + 1.45 * row + rng.uniform(-0.16, 0.16), 0)
+            clone.rotation_euler.z = rng.uniform(-0.22, 0.22)
+            clone.scale = (rng.uniform(0.84, 1.04),) * 3
+            clone["wave_delay"] = 0.40 * max(0, row) / 23 + rng.uniform(0, 0.20)
+            people.objects.link(clone)
+    light("Sun_crowd", "SUN", (-5, -4, 10), (1, 3, 0), 2.75, "#FFF1DB", collection=c, angle=6, shadow=True)
+    char_lights(c, 250, 75, 200, key_shadow=False)
+    return c, world("W_crowd_field", "#D5EFF1", "#69BAE8", ambient="#AEDCF0", strength=0.7)
+
+
 # ------------------------------------------------------------------ cameras
 TARGET = Vector((0, 0, 1.76))
 CAMS = {
@@ -1236,6 +1524,8 @@ CAMS = {
     "medium": (3.9, 6, -10, 40, 0.39),
     "wide": (5.4, 16, 8, 30, 0.36),
     "low_angle": (3.0, -24, 12, 30, 0.42),
+    "aerial": (10.0, 41, 0, 27, 0.45),
+    "three_quarter": (5.30, -3, 44, 32, 0.39),
 }
 
 
@@ -1328,12 +1618,14 @@ def main():
     for name, spec in actions_spec().items():
         write_action(rig, name, spec)
     worlds = {}
-    for builder in (build_studio, build_city, build_park, build_bedroom):
+    for builder in (build_studio, build_city, build_park, build_bedroom, build_lab, build_space, build_crowd):
         c, w = builder()
         worlds[c.name] = w
     missing = {s for s in KIT["sets"]} - {c.name[4:] for c in bpy.data.collections if c.name.startswith("SET_")}
     assert not missing, f"sets missing from build_host.py: {missing}"
     build_cameras()
+    missing = set(KIT["cameras"]) - set(CAMS)
+    assert not missing, f"cameras missing from build_host.py: {missing}"
     for c in bpy.data.collections:
         if c.name.startswith("SET_") and c.name != "SET_studio":
             c.hide_render = True

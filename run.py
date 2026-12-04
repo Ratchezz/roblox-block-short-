@@ -38,7 +38,7 @@ def is_fresh(stage: str, clip: Path, prev_mtime: float) -> bool:
     if stage == "voice":
         audio = find_audio(clip, "voice")
         deps.append(audio.stat().st_mtime if audio else float("inf"))
-    if stage == "captions":  # captions also read script.json (notes, big numbers, English line)
+    if stage in ("visuals", "captions"):  # both also read script.json
         deps.append((clip / "script.json").stat().st_mtime)
     return out.stat().st_mtime >= max(deps)
 

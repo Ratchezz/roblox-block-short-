@@ -18,9 +18,11 @@
       "narration_en": "If all the air on Earth vanished one day, and we had to use farts instead, how many would each of us need?",
       "on_screen_text": null,
       "big_number": null,
-      "action": "point_at_camera",
-      "set": "studio",
-      "camera": "close_up",
+      "action": "float",
+      "set": "space",
+      "camera": "wide",
+      "fx": ["atmosphere_fade"],
+      "props": [],
       "source_ids": []
     },
     {
@@ -32,9 +34,11 @@
         "value": "24 ชม.",
         "unit": "เก็บตดผ่านท่อ"
       },
-      "action": "facepalm",
-      "set": "bedroom",
+      "action": "eat",
+      "set": "lab",
       "camera": "medium",
+      "fx": [],
+      "props": ["bean_can", "gas_bag"],
       "source_ids": [
         1
       ]
@@ -48,9 +52,11 @@
         "value": "90",
         "unit": "มิลลิลิตร ต่อครั้ง"
       },
-      "action": "thinking",
-      "set": "bedroom",
-      "camera": "close_up",
+      "action": "fart",
+      "set": "lab",
+      "camera": "three_quarter",
+      "fx": ["fart_cloud"],
+      "props": ["gas_bag"],
       "source_ids": [
         1
       ]
@@ -64,9 +70,11 @@
         "value": "5 พันล้านล้าน",
         "unit": "ตัน"
       },
-      "action": "shocked",
-      "set": "city_roundabout",
-      "camera": "low_angle",
+      "action": "point_side",
+      "set": "space",
+      "camera": "wide",
+      "fx": [],
+      "props": [],
       "source_ids": [
         2
       ]
@@ -80,9 +88,11 @@
         "value": "5.7 ล้านล้าน",
         "unit": "ครั้ง ต่อคน"
       },
-      "action": "point_side",
-      "set": "city_roundabout",
-      "camera": "medium",
+      "action": "fart",
+      "set": "crowd_field",
+      "camera": "aerial",
+      "fx": ["fart_cloud"],
+      "props": [],
       "source_ids": [
         1,
         2,
@@ -98,9 +108,11 @@
         "value": "1 พันล้าน",
         "unit": "ปี"
       },
-      "action": "shrug",
+      "action": "fart_loop",
       "set": "park",
       "camera": "wide",
+      "fx": ["fart_cloud", "time_lapse"],
+      "props": [],
       "source_ids": [
         4
       ]
@@ -114,9 +126,11 @@
         "value": "1.4",
         "unit": "ครั้ง ทุกวินาที"
       },
-      "action": "laugh",
-      "set": "park",
+      "action": "sniff",
+      "set": "studio",
       "camera": "medium",
+      "fx": ["fart_cloud", "stink_lines"],
+      "props": [],
       "source_ids": [
         1,
         5
@@ -131,9 +145,11 @@
         "value": "65%",
         "unit": "ไนโตรเจน"
       },
-      "action": "nod",
-      "set": "studio",
+      "action": "point_side",
+      "set": "lab",
       "camera": "medium",
+      "fx": ["n2_molecules"],
+      "props": [],
       "source_ids": [
         6
       ]
@@ -147,9 +163,11 @@
         "value": "2%",
         "unit": "ออกซิเจน"
       },
-      "action": "shake_head",
-      "set": "studio",
-      "camera": "close_up",
+      "action": "faint",
+      "set": "bedroom",
+      "camera": "wide",
+      "fx": ["dizzy_stars", "stink_lines"],
+      "props": [],
       "source_ids": [
         6,
         7
@@ -164,6 +182,8 @@
       "action": "serious_stare",
       "set": "studio",
       "camera": "close_up",
+      "fx": [],
+      "props": [],
       "source_ids": [],
       "is_outro": true
     }

@@ -22,6 +22,13 @@ MODEL_FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # ---------------------------------------------------------------- schema
 def script_schema(kit: dict) -> dict:
     formula_ids = [f["id"] for f in load_formulas()]
+    visual_arrays = {}
+    for key in ("fx", "props"):
+        names = list(kit.get(key, {}))
+        visual_arrays[key] = (
+            {"type": "array", "items": {"type": "string", "enum": names}} if names
+            else {"type": "array", "items": {"type": "string"}, "maxItems": 0}
+        )
     scene = {
         "type": "object",
         "properties": {
@@ -43,10 +50,11 @@ def script_schema(kit: dict) -> dict:
             "action": {"type": "string", "enum": [a for a in kit["actions"] if a != "serious_stare"]},
             "set": {"type": "string", "enum": list(kit["sets"])},
             "camera": {"type": "string", "enum": list(kit["cameras"])},
+            **visual_arrays,
             "source_ids": {"type": "array", "items": {"type": "integer"}},
         },
         "required": ["id", "narration", "narration_en", "on_screen_text", "big_number", "action", "set", "camera",
-                     "source_ids"],
+                     "fx", "props", "source_ids"],
         "additionalProperties": False,
     }
     source = {
@@ -104,13 +112,16 @@ def rules_text(cfg: dict, kit: dict) -> str:
 10. action เลือกจาก: {actions}
     set เลือกจาก: {', '.join(kit['sets'])}
     camera เลือกจาก: {', '.join(kit['cameras'])}
+    fx เลือกจาก: {', '.join(kit.get('fx', {})) or 'ไม่มีในชุดฉาก'} (ใช้ [] ได้)
+    props เลือกจาก: {', '.join(kit.get('props', {})) or 'ไม่มีในชุดฉาก'} (ใช้ [] ได้)
 11. on_screen_text: ข้อความสั้นมากบนจอ (ไม่เกิน 18 ตัวอักษร) หรือ null; hook_text คือข้อความตัวใหญ่ 3 วินาทีแรก
 12. slug: ภาษาอังกฤษตัวเล็กคั่นด้วย - ไม่เกิน 5 คำ
 13. title_formula เลือกจากรายการนี้ (ห้ามใช้ตัวที่เต็มโควตา) แล้วเขียน title เป็นภาษาไทยตามโครงสูตร ด้วยน้ำเสียงช่อง ไม่ใช่แปลตรงตัว:
 {formulas}
 14. description 2–3 บรรทัด + บอกว่าข้อมูลมาจากไหน; hashtags 3–5 อัน มี #shorts
 15. narration_en: คำแปลภาษาอังกฤษของ narration (เป็นซับบรรทัดล่าง) แปลให้เป็นธรรมชาติ สั้นกระชับ ใช้ตัวเลขอารบิกได้
-    ใส่ , หรือ . หรือ ? ตรงที่บทไทยเว้นวรรค ให้ท่อนภาษาอังกฤษมีจำนวนเท่ากับท่อนภาษาไทย (ระบบจะโชว์ทีละท่อนตามเวลาที่พูดท่อนไทยนั้น)"""
+    ใส่ , หรือ . หรือ ? ตรงที่บทไทยเว้นวรรค ให้ท่อนภาษาอังกฤษมีจำนวนเท่ากับท่อนภาษาไทย (ระบบจะโชว์ทีละท่อนตามเวลาที่พูดท่อนไทยนั้น)
+16. ทุกฉากต้องทำให้เห็นสิ่งที่กำลังพูด เลือก set/action/camera/fx/props ให้ตรงกับบท เช่น ให้พิธีกรตดจริงในภาพ ใช้ภาพกว้างหรือมุมสูง ให้เห็นฝูงคนตดพร้อมกัน หรือพาไปดูโลกจากอวกาศ อย่าให้พิธีกรยืนพูดเฉย ๆ เกิน 2 ฉากติดกัน"""
 
 
 # ---------------------------------------------------------------- api backend
@@ -186,6 +197,8 @@ def finalize(script: dict, cfg: dict) -> dict:
         sc.setdefault("big_number", None)
         sc.setdefault("source_ids", [])
     last_set = scenes[-1]["set"] if scenes else "studio"
+    # Keep the established outro set when a draft's final story shot changes.
+    outro_set = next((s["set"] for s in script["scenes"] if s.get("is_outro") and s.get("set")), last_set)
     scenes.append({
         "id": len(scenes) + 1,
         "narration": outro,
@@ -193,8 +206,10 @@ def finalize(script: dict, cfg: dict) -> dict:
         "on_screen_text": None,
         "big_number": None,
         "action": cfg["outro_action"],
-        "set": last_set,
+        "set": outro_set,
         "camera": cfg["outro_camera"],
+        "fx": [],
+        "props": [],
         "source_ids": [],
         "is_outro": True,
     })
@@ -231,7 +246,7 @@ def run_stage(topic: str | None, clip_dir: Path | None, cfg: dict, backend: str 
     for w in warnings:
         log(f"  เตือน: {w}")
     # only rewrite when something changed, so a re-run doesn't make the voice look stale
-    if json.dumps(script, ensure_ascii=False, indent=2) + "\n" != before:
+    if before is None or script != json.loads(before):
         save_json(clip_dir / "script.json", script)
     if errors:
         raise StageError("บทไม่ผ่านกฎ:\n  " + "\n  ".join(errors))
